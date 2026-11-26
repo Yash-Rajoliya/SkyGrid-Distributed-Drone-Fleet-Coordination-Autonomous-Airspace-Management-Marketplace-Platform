@@ -1,0 +1,98 @@
+# Git
+.git
+.git/**
+.github
+.gitignore
+
+# Documentation
+docs/generated
+CHANGELOG.md
+
+# Environment / secrets
+.env
+.env.*
+!.env.example
+
+*.pem
+*.key
+*.crt
+secrets
+credentials
+
+# IDE
+.idea
+.vscode
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Go
+bin
+vendor
+*.test
+coverage.out
+
+# Python
+__pycache__
+*.pyc
+.pytest_cache
+.mypy_cache
+.ruff_cache
+.venv
+venv
+*.egg-info
+
+# Node
+node_modules
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# Build artifacts
+dist
+build
+.next
+.nuxt
+.vite
+coverage
+
+# Terraform
+.terraform
+*.tfstate
+*.tfstate.*
+crash.log
+crash.*.log
+
+# Tests and generated artifacts
+test-results
+reports
+artifacts
+tmp
+temp
+
+# Simulation output
+simulator/output
+simulator/runs
+simulator/replays
+simulator/generated
+
+# Model artifacts
+models/checkpoints
+models/artifacts
+models/outputs
+*.ckpt
+*.pt
+*.pth
+*.onnx
+
+# Local data
+data/local
+data/tmp
+*.sqlite
+*.sqlite3
+*.db
+
+# Logs
+*.log
+*.pid

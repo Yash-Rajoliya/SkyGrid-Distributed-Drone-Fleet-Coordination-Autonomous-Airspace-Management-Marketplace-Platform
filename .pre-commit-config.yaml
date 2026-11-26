@@ -1,0 +1,83 @@
+default_language_version:
+  python: python3.12
+
+default_stages:
+  - pre-commit
+
+fail_fast: false
+
+repos:
+
+  # ---------------------------------------------------------------------------
+  # Generic repository hygiene
+  # ---------------------------------------------------------------------------
+
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: check-added-large-files
+        args:
+          - --maxkb=2048
+
+      - id: check-merge-conflict
+
+      - id: check-symlinks
+
+      - id: check-yaml
+
+      - id: check-json
+
+      - id: end-of-file-fixer
+
+      - id: trailing-whitespace
+        args:
+          - --markdown-linebreak-ext=md
+
+      - id: mixed-line-ending
+        args:
+          - --fix=lf
+
+      - id: check-case-conflict
+
+      - id: detect-private-key
+
+  # ---------------------------------------------------------------------------
+  # Go
+  # ---------------------------------------------------------------------------
+
+  - repo: https://github.com/dnephin/pre-commit-golang
+    rev: v0.5.1
+    hooks:
+      - id: go-fmt
+      - id: go-vet
+
+  # ---------------------------------------------------------------------------
+  # Python
+  # ---------------------------------------------------------------------------
+
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.12.8
+    hooks:
+      - id: ruff-check
+        args:
+          - --fix
+
+      - id: ruff-format
+
+  # ---------------------------------------------------------------------------
+  # Infrastructure
+  # ---------------------------------------------------------------------------
+
+  - repo: https://github.com/antonbabenko/pre-commit-terraform
+    rev: v1.99.0
+    hooks:
+      - id: terraform_fmt
+
+  # ---------------------------------------------------------------------------
+  # Security
+  # ---------------------------------------------------------------------------
+
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.28.0
+    hooks:
+      - id: gitleaks

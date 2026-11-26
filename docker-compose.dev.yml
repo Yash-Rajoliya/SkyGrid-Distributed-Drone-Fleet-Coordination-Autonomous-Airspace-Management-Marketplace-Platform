@@ -1,0 +1,39 @@
+services:
+
+  postgres:
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-drone_platform_dev}
+      POSTGRES_USER: ${POSTGRES_USER:-drone}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-drone_dev_password}
+
+  redis:
+    command:
+      - redis-server
+      - --appendonly
+      - "yes"
+      - --save
+      - "60"
+      - "1000"
+
+  kafka:
+    environment:
+      KAFKA_CFG_NUM_PARTITIONS: ${KAFKA_NUM_PARTITIONS:-12}
+      KAFKA_CFG_AUTO_CREATE_TOPICS_ENABLE: "false"
+
+  opensearch:
+    environment:
+      discovery.type: single-node
+      DISABLE_SECURITY_PLUGIN: "true"
+      OPENSEARCH_JAVA_OPTS: "-Xms512m -Xmx512m"
+
+  prometheus:
+    volumes:
+      - ./infra/observability/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+
+  grafana:
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"

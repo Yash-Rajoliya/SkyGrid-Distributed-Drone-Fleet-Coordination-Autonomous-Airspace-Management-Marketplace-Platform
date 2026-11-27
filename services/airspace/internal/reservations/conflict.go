@@ -3,6 +3,7 @@ package reservations
 import (
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 )
 
@@ -12,8 +13,9 @@ type ConflictReason string
 
 const (
 	ConflictTimeAltitude ConflictReason = "TIME_ALTITUDE_OVERLAP"
-	ConflictSameDrone   ConflictReason = "DRONE_ALREADY_RESERVED"
-	ConflictCapacity    ConflictReason = "CAPACITY_EXCEEDED"
+	ConflictSameDrone    ConflictReason = "DRONE_ALREADY_RESERVED"
+	ConflictSameMission  ConflictReason = "MISSION_ALREADY_RESERVED"
+	ConflictCapacity     ConflictReason = "CAPACITY_EXCEEDED"
 )
 
 type Conflict struct {
@@ -24,12 +26,11 @@ type Conflict struct {
 
 func DetectConflict(candidate Reservation, existing []Reservation) *Conflict {
 	for _, current := range existing {
-		if current.ID == candidate.ID {
+		if current.ID != "" && candidate.ID != "" && current.ID == candidate.ID {
 			continue
 		}
 
-		if current.Status != StatusPending &&
-			current.Status != StatusConfirmed {
+		if !isBlockingStatus(current.Status) {
 			continue
 		}
 
@@ -47,6 +48,26 @@ func DetectConflict(candidate Reservation, existing []Reservation) *Conflict {
 			continue
 		}
 
+		// Prevent double booking of the same drone across overlapping time slots
+		// even if requested altitude bands are disjoint or adjusted.
+		if strings.TrimSpace(candidate.DroneID) != "" &&
+			current.DroneID == candidate.DroneID {
+			return &Conflict{
+				ExistingReservationID: current.ID,
+				IncomingMissionID:     candidate.MissionID,
+				Reason:                ConflictSameDrone,
+			}
+		}
+
+		if strings.TrimSpace(candidate.MissionID) != "" &&
+			current.MissionID == candidate.MissionID {
+			return &Conflict{
+				ExistingReservationID: current.ID,
+				IncomingMissionID:     candidate.MissionID,
+				Reason:                ConflictSameMission,
+			}
+		}
+
 		if !overlapsAltitude(
 			candidate.MinAltitude,
 			candidate.MaxAltitude,
@@ -54,14 +75,6 @@ func DetectConflict(candidate Reservation, existing []Reservation) *Conflict {
 			current.MaxAltitude,
 		) {
 			continue
-		}
-
-		if current.DroneID == candidate.DroneID {
-			return &Conflict{
-				ExistingReservationID: current.ID,
-				IncomingMissionID:     candidate.MissionID,
-				Reason:                ConflictSameDrone,
-			}
 		}
 
 		return &Conflict{
@@ -75,12 +88,21 @@ func DetectConflict(candidate Reservation, existing []Reservation) *Conflict {
 }
 
 func overlapsTime(aStart, aEnd, bStart, bEnd time.Time) bool {
+	if aStart.IsZero() || aEnd.IsZero() || !aEnd.After(aStart) {
+		return false
+	}
+	if bStart.IsZero() || bEnd.IsZero() || !bEnd.After(bStart) {
+		return false
+	}
 	// Half-open intervals allow one reservation to end exactly when
 	// the next begins.
 	return aStart.Before(bEnd) && bStart.Before(aEnd)
 }
 
 func overlapsAltitude(aMin, aMax, bMin, bMax float64) bool {
+	if !isValidAltitudeRange(aMin, aMax) || !isValidAltitudeRange(bMin, bMax) {
+		return false
+	}
 	return aMin < bMax && bMin < aMax
 }
 

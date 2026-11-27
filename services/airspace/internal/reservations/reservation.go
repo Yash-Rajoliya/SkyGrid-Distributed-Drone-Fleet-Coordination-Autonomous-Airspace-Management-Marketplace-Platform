@@ -11,7 +11,7 @@ import (
 
 var (
 	ErrInvalidReservation = errors.New("invalid airspace reservation")
-	ErrInvalidTransition = errors.New("invalid reservation transition")
+	ErrInvalidTransition  = errors.New("invalid reservation transition")
 )
 
 type Status string
@@ -84,24 +84,27 @@ func New(req CreateRequest, now time.Time) (Reservation, error) {
 		)
 	}
 
-	if req.MinAltitude < 0 ||
-		req.MaxAltitude <= req.MinAltitude {
+	if !isValidAltitudeRange(req.MinAltitude, req.MaxAltitude) {
 		return Reservation{}, fmt.Errorf(
 			"%w: invalid altitude interval",
 			ErrInvalidReservation,
 		)
 	}
 
-	now = now.UTC()
+	if now.IsZero() {
+		now = time.Now().UTC()
+	} else {
+		now = now.UTC()
+	}
 
 	return Reservation{
 		ID:          uuid.NewString(),
-		TenantID:    req.TenantID,
-		RegionID:    req.RegionID,
-		FleetID:     req.FleetID,
-		DroneID:     req.DroneID,
-		MissionID:   req.MissionID,
-		AirspaceID:  req.AirspaceID,
+		TenantID:    strings.TrimSpace(req.TenantID),
+		RegionID:    strings.TrimSpace(req.RegionID),
+		FleetID:     strings.TrimSpace(req.FleetID),
+		DroneID:     strings.TrimSpace(req.DroneID),
+		MissionID:   strings.TrimSpace(req.MissionID),
+		AirspaceID:  strings.TrimSpace(req.AirspaceID),
 		StartTime:   req.StartTime.UTC(),
 		EndTime:     req.EndTime.UTC(),
 		MinAltitude: req.MinAltitude,
@@ -114,6 +117,10 @@ func New(req CreateRequest, now time.Time) (Reservation, error) {
 }
 
 func (r *Reservation) Transition(next Status, now time.Time) error {
+	if r == nil {
+		return fmt.Errorf("%w: nil reservation", ErrInvalidTransition)
+	}
+
 	allowed := false
 
 	switch r.Status {
@@ -136,8 +143,14 @@ func (r *Reservation) Transition(next Status, now time.Time) error {
 		)
 	}
 
+	if now.IsZero() {
+		now = time.Now().UTC()
+	} else {
+		now = now.UTC()
+	}
+
 	r.Status = next
-	r.UpdatedAt = now.UTC()
+	r.UpdatedAt = now
 	r.Version++
 
 	return nil

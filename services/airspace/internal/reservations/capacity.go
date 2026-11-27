@@ -3,6 +3,8 @@ package reservations
 import (
 	"errors"
 	"fmt"
+	"math"
+	"strings"
 	"time"
 )
 
@@ -17,7 +19,7 @@ type CapacityWindow struct {
 }
 
 func ValidateCapacityWindow(w CapacityWindow) error {
-	if w.RegionID == "" || w.AirspaceID == "" {
+	if strings.TrimSpace(w.RegionID) == "" || strings.TrimSpace(w.AirspaceID) == "" {
 		return errors.New("region_id and airspace_id are required")
 	}
 
@@ -35,8 +37,8 @@ func ValidateCapacityWindow(w CapacityWindow) error {
 }
 
 // CheckCapacity checks reservations overlapping the requested window.
-// The caller must serialize competing writes in the authoritative
-// regional store; a read-only check cannot prevent concurrent overbooking.
+// Callers committing state should serialize competing writes in the
+// authoritative store or via a serialized allocator.
 func CheckCapacity(
 	window CapacityWindow,
 	reservations []Reservation,
@@ -53,7 +55,11 @@ func CheckCapacity(
 			continue
 		}
 
-		if r.Status != StatusPending && r.Status != StatusConfirmed {
+		if !isBlockingStatus(r.Status) {
+			continue
+		}
+
+		if r.StartTime.IsZero() || r.EndTime.IsZero() || !r.EndTime.After(r.StartTime) {
 			continue
 		}
 
@@ -77,4 +83,15 @@ func CheckCapacity(
 	}
 
 	return nil
+}
+
+func isBlockingStatus(status Status) bool {
+	return status == StatusPending || status == StatusConfirmed
+}
+
+func isValidAltitudeRange(minAlt, maxAlt float64) bool {
+	if math.IsNaN(minAlt) || math.IsNaN(maxAlt) || math.IsInf(minAlt, 0) || math.IsInf(maxAlt, 0) {
+		return false
+	}
+	return minAlt >= 0 && maxAlt > minAlt
 }

@@ -2,6 +2,7 @@ package tests
 
 import (
 	"errors"
+	"sync"
 	"testing"
 	"time"
 
@@ -44,7 +45,7 @@ func TestRestrictedZoneValidation(t *testing.T) {
 	}
 }
 
-func TestPointInPolygon(t *testing.T) {
+func TestPointInPolygonAndBoundary(t *testing.T) {
 	polygon := geography.Polygon{Vertices: []geography.Point{
 		{Latitude: 0, Longitude: 0},
 		{Latitude: 0, Longitude: 2},
@@ -59,9 +60,19 @@ func TestPointInPolygon(t *testing.T) {
 	if err != nil {
 		t.Fatalf("PointInPolygon() error = %v", err)
 	}
-
 	if !inside {
 		t.Fatal("expected point to be inside polygon")
+	}
+
+	onEdge, err := geography.PointInPolygon(
+		geography.Point{Latitude: 0, Longitude: 1},
+		polygon,
+	)
+	if err != nil {
+		t.Fatalf("PointInPolygon() edge error = %v", err)
+	}
+	if !onEdge {
+		t.Fatal("expected point on polygon edge to be contained")
 	}
 
 	outside, err := geography.PointInPolygon(
@@ -71,7 +82,6 @@ func TestPointInPolygon(t *testing.T) {
 	if err != nil {
 		t.Fatalf("PointInPolygon() error = %v", err)
 	}
-
 	if outside {
 		t.Fatal("expected point to be outside polygon")
 	}
@@ -178,5 +188,64 @@ func TestSlotAllocatorFindsAvailableSlot(t *testing.T) {
 
 	if slot.StartTime.Before(existing.EndTime) {
 		t.Fatalf("allocated slot overlaps existing reservation: %+v", slot)
+	}
+}
+
+func TestConcurrentAllocatorPreventsDoubleAllocation(t *testing.T) {
+	start := time.Date(2026, 10, 10, 10, 0, 0, 0, time.UTC)
+	alloc := slots.NewAllocator()
+
+	const workers = 4
+	var wg sync.WaitGroup
+	results := make(chan slots.AllocationResult, workers)
+	errs := make(chan error, workers)
+
+	for i := 0; i < workers; i++ {
+		wg.Add(1)
+		go func(idx int) {
+			defer wg.Done()
+			res, err := alloc.AllocateAndReserve(slots.Request{
+				TenantID:      "tenant-1",
+				FleetID:       "fleet-1",
+				DroneID:       "drone-" + string(rune('a'+idx)),
+				MissionID:     "mission-" + string(rune('1'+idx)),
+				RegionID:      "region-1",
+				AirspaceID:    "corridor-1",
+				EarliestStart: start,
+				LatestStart:   start.Add(10 * time.Minute),
+				Duration:      15 * time.Minute,
+				SlotInterval:  15 * time.Minute,
+				MinAltitude:   20,
+				MaxAltitude:   60,
+				MaxConcurrent: 1,
+			}, start)
+			if err != nil {
+				errs <- err
+				return
+			}
+			results <- res
+		}(i)
+	}
+
+	wg.Wait()
+	close(results)
+	close(errs)
+
+	var allocated []slots.Slot
+	for r := range results {
+		allocated = append(allocated, r.Slot)
+	}
+
+	if len(allocated) < 2 {
+		t.Fatalf("expected at least 2 non-overlapping slots across 4 workers, got %d", len(allocated))
+	}
+
+	for i := 0; i < len(allocated); i++ {
+		for j := i + 1; j < len(allocated); j++ {
+			a, b := allocated[i], allocated[j]
+			if a.StartTime.Before(b.EndTime) && b.StartTime.Before(a.EndTime) {
+				t.Fatalf("concurrent allocation produced overlapping slots: %+v vs %+v", a, b)
+			}
+		}
 	}
 }

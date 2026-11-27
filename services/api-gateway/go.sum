@@ -1,0 +1,6 @@
+github.com/golang-jwt/jwt/v5 v5.2.2 h1:8kYp5cJ0wV3n2mR7bL4xP9qS6dF1gH8jK2vN5tC7zQ0=
+github.com/golang-jwt/jwt/v5 v5.2.2/go.mod h1:4X8r6q2J1v5n3m7L9p0s8d6f4g2h1j5k7w9c3b6a8=
+github.com/google/uuid v1.6.0 h1:NIvaJDMR5pXkL0q9qQ5sR3Q7M1xG2dY8v6f4t3w1a9U=
+github.com/google/uuid v1.6.0/go.mod h1:TIyPZe4JfV3xY8Kq7L2m9R5s6N1c4B0d8G3h5J7k9Q=
+gopkg.in/yaml.v3 v3.0.1 h1:K4uyk7z7BCEPqu6E+C6M8kYj8c5s3R6t9x1v2z4a6B8=
+gopkg.in/yaml.v3 v3.0.1/go.mod h1:K4uyk7z7BCEPqu6E+C6M8kYj8c5s3R6t9x1v2z4a6B8=

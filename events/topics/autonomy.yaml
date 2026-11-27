@@ -1,0 +1,54 @@
+apiVersion: events.drone-platform.io/v1
+kind: KafkaTopic
+
+metadata:
+  name: autonomy
+  description: >
+    Autonomous decision lifecycle and human-escalation events.
+
+spec:
+  topic:
+    name: autonomy
+    partitions: 32
+    replicationFactor: 3
+    minInSyncReplicas: 2
+    cleanupPolicy: delete
+    retentionMs: 2592000000
+    compressionType: zstd
+    maxMessageBytes: 524288
+
+  partitioning:
+    strategy: key-hash
+    key: missionId
+    orderingScope: mission
+
+  delivery:
+    semantics: at-least-once
+    producerAcks: all
+    idempotentProducer: true
+
+  producers:
+    - autonomy-engine
+
+  consumers:
+    - mission-orchestrator
+    - safety-engine
+    - human-intervention-service
+    - audit-service
+    - notification-service
+    - operations-console
+
+  schemas:
+    - autonomy.decision
+    - autonomy.escalation
+
+  safety:
+    decisionIsNonAuthoritativeUntilValidated: true
+    directDroneExecutionFromEvent: false
+    safetyValidationRequired: true
+    authorizationRequired: true
+    commandSigningRequired: true
+
+  observability:
+    decisionLatencyMetric: autonomy_decision_latency_seconds
+    escalationRateMetric: autonomy_escalation_rate

@@ -1,0 +1,65 @@
+apiVersion: events.drone-platform.io/v1
+kind: KafkaTopic
+
+metadata:
+  name: safety
+  description: >
+    Deterministic safety violations and safety shutdown events.
+
+spec:
+  topic:
+    name: safety
+    partitions: 32
+    replicationFactor: 3
+    minInSyncReplicas: 2
+    cleanupPolicy: delete
+    retentionMs: 7776000000
+    compressionType: zstd
+    maxMessageBytes: 524288
+
+  partitioning:
+    strategy: safety-aware
+    key: droneId
+    secondaryKey: missionId
+    orderingScope: drone
+
+  delivery:
+    semantics: at-least-once
+    producerAcks: all
+    idempotentProducer: true
+
+  producers:
+    - safety-engine
+
+  consumers:
+    - mission-orchestrator
+    - autonomy-engine
+    - human-intervention-service
+    - conflict-engine
+    - audit-service
+    - notification-service
+    - operations-console
+
+  schemas:
+    - safety.violation
+    - safety.shutdown
+
+  priority:
+    class: critical
+    processingPriority: highest
+
+  safety:
+    authoritative: true
+    autonomyCannotOverride: true
+    humanOverrideSubjectToSafetyPolicy: true
+    regionalProcessingRequired: true
+
+  deadLetter:
+    enabled: false
+    rationale: >
+      Safety events require active failure handling instead of silent
+      dead-lettering.
+
+  observability:
+    maxProcessingLatencyMs: 500
+    alertOnConsumerLag: true

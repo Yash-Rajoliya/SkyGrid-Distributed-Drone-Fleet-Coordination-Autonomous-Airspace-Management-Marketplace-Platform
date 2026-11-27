@@ -1,0 +1,51 @@
+apiVersion: events.drone-platform.io/v1
+kind: KafkaTopic
+
+metadata:
+  name: intervention
+  description: >
+    Human takeover and autonomous mission resume events.
+
+spec:
+  topic:
+    name: intervention
+    partitions: 24
+    replicationFactor: 3
+    minInSyncReplicas: 2
+    cleanupPolicy: delete
+    retentionMs: 7776000000
+    compressionType: zstd
+    maxMessageBytes: 524288
+
+  partitioning:
+    strategy: key-hash
+    key: missionId
+    orderingScope: mission
+
+  delivery:
+    semantics: at-least-once
+    producerAcks: all
+    idempotentProducer: true
+
+  producers:
+    - human-intervention-service
+
+  consumers:
+    - mission-orchestrator
+    - autonomy-engine
+    - safety-engine
+    - audit-service
+    - notification-service
+
+  schemas:
+    - human.takeover
+    - human.resume
+
+  security:
+    strongAuthenticationRequired: true
+    authorizationRequired: true
+    commandAuditRequired: true
+    takeoverCannotBeOverriddenByAutonomy: true
+
+  observability:
+    takeoverLatencyMetric: human_takeover_latency_seconds

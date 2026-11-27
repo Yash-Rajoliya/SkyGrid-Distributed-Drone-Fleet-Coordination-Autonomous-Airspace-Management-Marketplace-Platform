@@ -1,0 +1,63 @@
+apiVersion: events.drone-platform.io/v1
+kind: KafkaTopic
+
+metadata:
+  name: emergency
+  description: >
+    Safety-critical emergency events requiring immediate regional handling.
+
+spec:
+  topic:
+    name: emergency
+    partitions: 32
+    replicationFactor: 3
+    minInSyncReplicas: 2
+    cleanupPolicy: delete
+    retentionMs: 7776000000
+    compressionType: zstd
+    maxMessageBytes: 524288
+
+  partitioning:
+    strategy: safety-aware
+    key: missionId
+    secondaryKey: droneId
+    orderingScope: mission
+
+  delivery:
+    semantics: at-least-once
+    producerAcks: all
+    idempotentProducer: true
+
+  producers:
+    - safety-engine
+
+  consumers:
+    - mission-orchestrator
+    - human-intervention-service
+    - conflict-engine
+    - autonomy-engine
+    - notification-service
+    - audit-service
+    - operations-console
+
+  schemas:
+    - emergency.created
+
+  priority:
+    class: critical
+    processingPriority: highest
+
+  safety:
+    regionalProcessingRequired: true
+    autonomousProcessingMayBeSuspended: true
+    humanEscalationSupported: true
+
+  deadLetter:
+    enabled: false
+    rationale: >
+      Safety-critical emergency events must not silently disappear into a
+      conventional DLQ. Failed processing requires active retry and escalation.
+
+  observability:
+    maxProcessingLatencyMs: 500
+    alertOnConsumerLag: true

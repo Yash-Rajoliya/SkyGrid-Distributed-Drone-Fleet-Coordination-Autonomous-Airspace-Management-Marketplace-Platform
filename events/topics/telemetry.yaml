@@ -1,0 +1,56 @@
+apiVersion: events.drone-platform.io/v1
+kind: KafkaTopic
+
+metadata:
+  name: telemetry
+  description: >
+    High-throughput drone telemetry stream containing raw and normalized
+    flight, position, battery, health, communication, and environmental data.
+
+spec:
+  topic:
+    name: telemetry
+    partitions: 48
+    replicationFactor: 3
+    minInSyncReplicas: 2
+    cleanupPolicy: delete
+    retentionMs: 604800000
+    compressionType: zstd
+    maxMessageBytes: 1048576
+
+  partitioning:
+    strategy: key-hash
+    key: droneId
+    orderingScope: drone
+    rationale: >
+      Preserves per-drone telemetry ordering while allowing horizontal
+      scaling across partitions.
+
+  delivery:
+    semantics: at-least-once
+    producerAcks: all
+    idempotentProducer: true
+
+  producers:
+    - telemetry-gateway
+    - telemetry-processor
+
+  consumers:
+    - telemetry-processor
+    - conflict-engine
+    - safety-engine
+    - autonomy-engine
+    - fleet-optimizer
+    - mission-orchestrator
+
+  schemas:
+    - telemetry.raw
+    - telemetry.normalized
+
+  deadLetter:
+    enabled: true
+    topic: telemetry.dlq
+
+  observability:
+    lagAlertThresholdSeconds: 30
+    throughputMetric: telemetry_events_per_second

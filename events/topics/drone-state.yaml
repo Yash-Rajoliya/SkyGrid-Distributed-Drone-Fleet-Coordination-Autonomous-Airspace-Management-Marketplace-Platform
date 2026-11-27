@@ -1,0 +1,52 @@
+apiVersion: events.drone-platform.io/v1
+kind: KafkaTopic
+
+metadata:
+  name: drone-state
+  description: >
+    State transition events for registered drones and active aircraft.
+
+spec:
+  topic:
+    name: drone.state.changed
+    partitions: 24
+    replicationFactor: 3
+    minInSyncReplicas: 2
+    cleanupPolicy: compact,delete
+    retentionMs: 2592000000
+    compressionType: zstd
+    maxMessageBytes: 262144
+
+  partitioning:
+    strategy: key-hash
+    key: droneId
+    orderingScope: drone
+
+  delivery:
+    semantics: at-least-once
+    producerAcks: all
+    idempotentProducer: true
+
+  producers:
+    - fleet-service
+    - mission-orchestrator
+    - telemetry-processor
+
+  consumers:
+    - fleet-service
+    - mission-orchestrator
+    - conflict-engine
+    - safety-engine
+    - fleet-optimizer
+    - operations-console
+
+  schemas:
+    - drone.state.changed
+
+  compaction:
+    enabled: true
+    rationale: >
+      Retain the latest known state for efficient state reconstruction.
+
+  observability:
+    lagAlertThresholdSeconds: 10

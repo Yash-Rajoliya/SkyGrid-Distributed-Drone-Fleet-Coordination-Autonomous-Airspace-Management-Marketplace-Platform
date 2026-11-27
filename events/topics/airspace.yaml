@@ -1,0 +1,52 @@
+apiVersion: events.drone-platform.io/v1
+kind: KafkaTopic
+
+metadata:
+  name: airspace
+  description: >
+    Airspace topology, restriction, availability, and reservation events.
+
+spec:
+  topic:
+    name: airspace
+    partitions: 24
+    replicationFactor: 3
+    minInSyncReplicas: 2
+    cleanupPolicy: compact,delete
+    retentionMs: 2592000000
+    compressionType: zstd
+    maxMessageBytes: 524288
+
+  partitioning:
+    strategy: region-aware
+    key: regionId
+    secondaryKey: airspaceId
+    orderingScope: region
+
+  delivery:
+    semantics: at-least-once
+    producerAcks: all
+    idempotentProducer: true
+
+  producers:
+    - airspace-service
+
+  consumers:
+    - mission-orchestrator
+    - planning-engine
+    - conflict-engine
+    - safety-engine
+    - autonomy-engine
+
+  schemas:
+    - airspace.changed
+    - reservation.created
+
+  deadLetter:
+    enabled: true
+    topic: airspace.dlq
+
+  regionality:
+    enforced: true
+    rationale: >
+      Airspace state is safety-sensitive and must remain regionally authoritative.

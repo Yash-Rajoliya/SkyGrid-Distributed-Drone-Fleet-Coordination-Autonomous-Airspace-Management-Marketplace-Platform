@@ -1,0 +1,57 @@
+apiVersion: events.drone-platform.io/v1
+kind: KafkaTopic
+
+metadata:
+  name: mission
+  description: >
+    Mission lifecycle, assignment, execution, completion, and failure events.
+
+spec:
+  topic:
+    name: mission
+    partitions: 48
+    replicationFactor: 3
+    minInSyncReplicas: 2
+    cleanupPolicy: delete
+    retentionMs: 2592000000
+    compressionType: zstd
+    maxMessageBytes: 524288
+
+  partitioning:
+    strategy: key-hash
+    key: missionId
+    orderingScope: mission
+
+  delivery:
+    semantics: at-least-once
+    producerAcks: all
+    idempotentProducer: true
+
+  producers:
+    - mission-service
+    - mission-orchestrator
+
+  consumers:
+    - mission-orchestrator
+    - autonomy-engine
+    - planning-engine
+    - conflict-engine
+    - safety-engine
+    - fleet-optimizer
+    - notification-service
+    - audit-service
+
+  schemas:
+    - mission.created
+    - mission.assigned
+    - mission.started
+    - mission.paused
+    - mission.completed
+    - mission.failed
+
+  deadLetter:
+    enabled: true
+    topic: mission.dlq
+
+  observability:
+    lagAlertThresholdSeconds: 10

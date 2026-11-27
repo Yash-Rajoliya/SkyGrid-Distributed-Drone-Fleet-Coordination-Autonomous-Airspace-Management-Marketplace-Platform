@@ -1,0 +1,52 @@
+apiVersion: events.drone-platform.io/v1
+kind: KafkaTopic
+
+metadata:
+  name: conflict
+  description: >
+    Real-time airspace, trajectory, separation, geofence, weather,
+    and resource conflict events.
+
+spec:
+  topic:
+    name: conflict
+    partitions: 32
+    replicationFactor: 3
+    minInSyncReplicas: 2
+    cleanupPolicy: delete
+    retentionMs: 2592000000
+    compressionType: zstd
+    maxMessageBytes: 524288
+
+  partitioning:
+    strategy: key-hash
+    key: conflictId
+    orderingScope: conflict
+
+  delivery:
+    semantics: at-least-once
+    producerAcks: all
+    idempotentProducer: true
+
+  producers:
+    - conflict-engine
+
+  consumers:
+    - safety-engine
+    - mission-orchestrator
+    - autonomy-engine
+    - human-intervention-service
+    - notification-service
+    - audit-service
+
+  schemas:
+    - conflict.detected
+    - conflict.resolved
+
+  safety:
+    conflictDetectionIsAuthoritativeForSafetyEscalation: true
+    unresolvedCriticalConflictRequiresEscalation: true
+
+  deadLetter:
+    enabled: true
+    topic: conflict.dlq

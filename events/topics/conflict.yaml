@@ -1,0 +1,50 @@
+apiVersion: events.drone-platform.io/v1
+kind: KafkaTopic
+
+metadata:
+  name: route
+  description: >
+    Route generation and deterministic safety validation lifecycle events.
+
+spec:
+  topic:
+    name: route
+    partitions: 32
+    replicationFactor: 3
+    minInSyncReplicas: 2
+    cleanupPolicy: delete
+    retentionMs: 2592000000
+    compressionType: zstd
+    maxMessageBytes: 1048576
+
+  partitioning:
+    strategy: key-hash
+    key: missionId
+    orderingScope: mission
+
+  delivery:
+    semantics: at-least-once
+    producerAcks: all
+    idempotentProducer: true
+
+  producers:
+    - planning-engine
+    - safety-engine
+
+  consumers:
+    - mission-orchestrator
+    - autonomy-engine
+    - conflict-engine
+    - audit-service
+
+  schemas:
+    - route.generated
+    - route.validated
+    - route.rejected
+
+  safety:
+    validatedRouteRequiredBeforeExecution: true
+    plannerCannotBypassSafetyEngine: true
+
+  observability:
+    lagAlertThresholdSeconds: 10

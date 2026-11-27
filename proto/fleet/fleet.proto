@@ -7,9 +7,9 @@ option go_package = "github.com/Yash-Rajoliya/drone-fleet-coordination-airspace-
 import "google/protobuf/field_mask.proto";
 import "google/protobuf/timestamp.proto";
 
-import "proto/common/errors.proto";
-import "proto/common/metadata.proto";
-import "proto/common/pagination.proto";
+import "proto/common/v1/errors.proto";
+import "proto/common/v1/metadata.proto";
+import "proto/common/v1/pagination.proto";
 
 enum FleetStatus {
   FLEET_STATUS_UNSPECIFIED = 0;
@@ -33,7 +33,7 @@ message Fleet {
 
   string fleet_id = 2;
   string name = 3;
-  string description = 4;
+  optional string description = 4;
 
   FleetStatus status = 5;
   FleetOperationMode operation_mode = 6;
@@ -41,16 +41,19 @@ message Fleet {
   string organization_id = 7;
   string home_region_id = 8;
 
-  int32 target_capacity = 9;
+  optional int32 target_capacity = 9;
   int32 active_drone_count = 10;
   int32 available_drone_count = 11;
 
-  google.protobuf.Timestamp last_health_check_at = 12;
+  optional google.protobuf.Timestamp last_health_check_at = 12;
 
-  FleetHealth health = 13;
+  optional FleetHealth health = 13;
 
   map<string, string> labels = 14;
   map<string, string> annotations = 15;
+
+  // Canonical region identifier matching cross-service contracts.
+  optional string region_id = 16;
 }
 
 message FleetHealth {
@@ -63,7 +66,7 @@ message FleetHealth {
 
   int32 active_missions = 6;
 
-  double average_battery_ratio = 7;
+  optional double average_battery_ratio = 7;
 
   google.protobuf.Timestamp observed_at = 8;
 }
@@ -73,7 +76,7 @@ message CreateFleetRequest {
 
   string organization_id = 2;
   string name = 3;
-  string description = 4;
+  optional string description = 4;
 
   FleetOperationMode operation_mode = 5;
 
@@ -81,12 +84,15 @@ message CreateFleetRequest {
 
   map<string, string> labels = 7;
 
-  string request_idempotency_key = 8;
+  optional string request_idempotency_key = 8;
+
+  optional string region_id = 9;
 }
 
 message CreateFleetResponse {
   Fleet fleet = 1;
-  drone.platform.common.v1.IdempotencyMetadata idempotency = 2;
+  optional drone.platform.common.v1.IdempotencyMetadata idempotency = 2;
+  optional drone.platform.common.v1.ErrorInfo error = 3;
 }
 
 message GetFleetRequest {
@@ -96,6 +102,7 @@ message GetFleetRequest {
 
 message GetFleetResponse {
   Fleet fleet = 1;
+  optional drone.platform.common.v1.ErrorInfo error = 2;
 }
 
 message UpdateFleetRequest {
@@ -103,13 +110,14 @@ message UpdateFleetRequest {
 
   Fleet fleet = 2;
 
-  google.protobuf.FieldMask update_mask = 3;
+  optional google.protobuf.FieldMask update_mask = 3;
 
-  string request_idempotency_key = 4;
+  optional string request_idempotency_key = 4;
 }
 
 message UpdateFleetResponse {
   Fleet fleet = 1;
+  optional drone.platform.common.v1.ErrorInfo error = 2;
 }
 
 message DeleteFleetRequest {
@@ -117,26 +125,28 @@ message DeleteFleetRequest {
 
   string fleet_id = 2;
 
-  string request_idempotency_key = 3;
+  optional string request_idempotency_key = 3;
 }
 
 message DeleteFleetResponse {
   bool deleted = 1;
+  optional drone.platform.common.v1.ErrorInfo error = 2;
 }
 
 message ListFleetsRequest {
   drone.platform.common.v1.RequestMetadata metadata = 1;
 
-  drone.platform.common.v1.PageRequest page = 2;
+  optional drone.platform.common.v1.PageRequest page = 2;
 
-  string organization_id = 3;
-  string region_id = 4;
-  FleetStatus status = 5;
+  optional string organization_id = 3;
+  optional string region_id = 4;
+  optional FleetStatus status = 5;
 }
 
 message ListFleetsResponse {
   repeated Fleet fleets = 1;
-  drone.platform.common.v1.PageResponse page = 2;
+  optional drone.platform.common.v1.PageResponse page = 2;
+  optional drone.platform.common.v1.ErrorInfo error = 3;
 }
 
 message SetFleetOperationModeRequest {
@@ -146,13 +156,14 @@ message SetFleetOperationModeRequest {
 
   FleetOperationMode operation_mode = 3;
 
-  string reason = 4;
+  optional string reason = 4;
 
-  string request_idempotency_key = 5;
+  optional string request_idempotency_key = 5;
 }
 
 message SetFleetOperationModeResponse {
   Fleet fleet = 1;
+  optional drone.platform.common.v1.ErrorInfo error = 2;
 }
 
 message FleetError {

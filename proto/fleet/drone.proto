@@ -7,9 +7,9 @@ option go_package = "github.com/Yash-Rajoliya/drone-fleet-coordination-airspace-
 import "google/protobuf/field_mask.proto";
 import "google/protobuf/timestamp.proto";
 
-import "proto/common/errors.proto";
-import "proto/common/metadata.proto";
-import "proto/common/pagination.proto";
+import "proto/common/v1/errors.proto";
+import "proto/common/v1/metadata.proto";
+import "proto/common/v1/pagination.proto";
 
 enum DroneStatus {
   DRONE_STATUS_UNSPECIFIED = 0;
@@ -48,7 +48,7 @@ message Drone {
   drone.platform.common.v1.ResourceMetadata metadata = 1;
 
   string drone_id = 2;
-  string fleet_id = 3;
+  optional string fleet_id = 3;
   string organization_id = 4;
 
   string model = 5;
@@ -59,19 +59,22 @@ message Drone {
 
   string home_region_id = 9;
 
-  DroneCapabilities capabilities = 10;
-  DroneHealth health = 11;
-  DroneLocation location = 12;
+  optional DroneCapabilities capabilities = 10;
+  optional DroneHealth health = 11;
+  optional DroneLocation location = 12;
 
-  BatteryState battery = 13;
+  optional BatteryState battery = 13;
 
-  string firmware_version = 14;
-  string device_identity_id = 15;
+  optional string firmware_version = 14;
+  optional string device_identity_id = 15;
 
-  google.protobuf.Timestamp last_seen_at = 16;
+  optional google.protobuf.Timestamp last_seen_at = 16;
 
   map<string, string> labels = 17;
   map<string, string> annotations = 18;
+
+  // Canonical region identifier matching cross-service contracts.
+  optional string region_id = 19;
 }
 
 message DroneCapabilities {
@@ -98,7 +101,7 @@ message DroneHealth {
   bool navigation_healthy = 5;
   bool propulsion_healthy = 6;
 
-  string health_reason = 7;
+  optional string health_reason = 7;
 
   google.protobuf.Timestamp observed_at = 8;
 }
@@ -108,21 +111,21 @@ message DroneLocation {
   double longitude = 2;
   double altitude_m = 3;
 
-  double heading_degrees = 4;
+  optional double heading_degrees = 4;
 
-  double horizontal_accuracy_m = 5;
-  double vertical_accuracy_m = 6;
+  optional double horizontal_accuracy_m = 5;
+  optional double vertical_accuracy_m = 6;
 
   google.protobuf.Timestamp observed_at = 7;
 }
 
 message BatteryState {
   double charge_ratio = 1;
-  double voltage = 2;
-  double current_ampere = 3;
-  double temperature_celsius = 4;
+  optional double voltage = 2;
+  optional double current_ampere = 3;
+  optional double temperature_celsius = 4;
 
-  int32 estimated_remaining_seconds = 5;
+  optional int32 estimated_remaining_seconds = 5;
 
   bool charging = 6;
 
@@ -132,25 +135,28 @@ message BatteryState {
 message RegisterDroneRequest {
   drone.platform.common.v1.RequestMetadata metadata = 1;
 
-  string fleet_id = 2;
+  optional string fleet_id = 2;
   string organization_id = 3;
 
   string model = 4;
   string manufacturer = 5;
   string serial_number = 6;
 
-  DroneCapabilities capabilities = 7;
+  optional DroneCapabilities capabilities = 7;
 
   string home_region_id = 8;
 
-  string device_identity_id = 9;
+  optional string device_identity_id = 9;
 
-  string request_idempotency_key = 10;
+  optional string request_idempotency_key = 10;
+
+  optional string region_id = 11;
 }
 
 message RegisterDroneResponse {
   Drone drone = 1;
-  drone.platform.common.v1.IdempotencyMetadata idempotency = 2;
+  optional drone.platform.common.v1.IdempotencyMetadata idempotency = 2;
+  optional drone.platform.common.v1.ErrorInfo error = 3;
 }
 
 message GetDroneRequest {
@@ -160,6 +166,7 @@ message GetDroneRequest {
 
 message GetDroneResponse {
   Drone drone = 1;
+  optional drone.platform.common.v1.ErrorInfo error = 2;
 }
 
 message UpdateDroneRequest {
@@ -167,32 +174,34 @@ message UpdateDroneRequest {
 
   Drone drone = 2;
 
-  google.protobuf.FieldMask update_mask = 3;
+  optional google.protobuf.FieldMask update_mask = 3;
 
-  string request_idempotency_key = 4;
+  optional string request_idempotency_key = 4;
 }
 
 message UpdateDroneResponse {
   Drone drone = 1;
+  optional drone.platform.common.v1.ErrorInfo error = 2;
 }
 
 message ListDronesRequest {
   drone.platform.common.v1.RequestMetadata metadata = 1;
 
-  drone.platform.common.v1.PageRequest page = 2;
+  optional drone.platform.common.v1.PageRequest page = 2;
 
-  string fleet_id = 3;
-  string organization_id = 4;
-  string region_id = 5;
+  optional string fleet_id = 3;
+  optional string organization_id = 4;
+  optional string region_id = 5;
 
-  DroneStatus status = 6;
+  optional DroneStatus status = 6;
 
-  AutonomyCapability autonomy_capability = 7;
+  optional AutonomyCapability autonomy_capability = 7;
 }
 
 message ListDronesResponse {
   repeated Drone drones = 1;
-  drone.platform.common.v1.PageResponse page = 2;
+  optional drone.platform.common.v1.PageResponse page = 2;
+  optional drone.platform.common.v1.ErrorInfo error = 3;
 }
 
 message AssignDroneToFleetRequest {
@@ -201,13 +210,14 @@ message AssignDroneToFleetRequest {
   string drone_id = 2;
   string fleet_id = 3;
 
-  string reason = 4;
+  optional string reason = 4;
 
-  string request_idempotency_key = 5;
+  optional string request_idempotency_key = 5;
 }
 
 message AssignDroneToFleetResponse {
   Drone drone = 1;
+  optional drone.platform.common.v1.ErrorInfo error = 2;
 }
 
 message UpdateDroneStatusRequest {
@@ -216,15 +226,16 @@ message UpdateDroneStatusRequest {
   string drone_id = 2;
   DroneStatus status = 3;
 
-  string reason = 4;
+  optional string reason = 4;
 
-  int64 expected_version = 5;
+  optional int64 expected_version = 5;
 
-  string request_idempotency_key = 6;
+  optional string request_idempotency_key = 6;
 }
 
 message UpdateDroneStatusResponse {
   Drone drone = 1;
+  optional drone.platform.common.v1.ErrorInfo error = 2;
 }
 
 service DroneService {

@@ -7,9 +7,9 @@ option go_package = "github.com/Yash-Rajoliya/drone-fleet-coordination-airspace-
 import "google/protobuf/field_mask.proto";
 import "google/protobuf/timestamp.proto";
 
-import "proto/common/errors.proto";
-import "proto/common/metadata.proto";
-import "proto/common/pagination.proto";
+import "proto/common/v1/errors.proto";
+import "proto/common/v1/metadata.proto";
+import "proto/common/v1/pagination.proto";
 
 enum AirspaceStatus {
   AIRSPACE_STATUS_UNSPECIFIED = 0;
@@ -35,7 +35,7 @@ message AirspaceVolume {
 
   string region_id = 2;
 
-  string name = 3;
+  optional string name = 3;
 
   double min_latitude = 4;
   double min_longitude = 5;
@@ -53,7 +53,7 @@ message Airspace {
   string region_id = 3;
 
   string name = 4;
-  string description = 5;
+  optional string description = 5;
 
   AirspaceStatus status = 6;
 
@@ -61,15 +61,15 @@ message Airspace {
 
   repeated AirspaceRestriction restrictions = 8;
 
-  int64 capacity = 9;
+  optional int64 capacity = 9;
   int64 active_reservations = 10;
 
-  google.protobuf.Timestamp effective_from = 11;
-  google.protobuf.Timestamp effective_until = 12;
+  optional google.protobuf.Timestamp effective_from = 11;
+  optional google.protobuf.Timestamp effective_until = 12;
 
-  string regulatory_authority = 13;
+  optional string regulatory_authority = 13;
 
-  map<string, string> metadata_labels = 14;
+  map<string, string> labels = 14;
 }
 
 message AirspaceRestriction {
@@ -77,15 +77,15 @@ message AirspaceRestriction {
 
   RestrictionType type = 2;
 
-  string reason = 3;
+  optional string reason = 3;
 
-  AirspaceVolume volume = 4;
+  optional AirspaceVolume volume = 4;
 
-  double minimum_altitude_m = 5;
-  double maximum_altitude_m = 6;
+  optional double minimum_altitude_m = 5;
+  optional double maximum_altitude_m = 6;
 
-  google.protobuf.Timestamp effective_from = 7;
-  google.protobuf.Timestamp effective_until = 8;
+  optional google.protobuf.Timestamp effective_from = 7;
+  optional google.protobuf.Timestamp effective_until = 8;
 
   bool blocks_autonomous_flight = 9;
   bool blocks_human_flight = 10;
@@ -96,20 +96,23 @@ message CreateAirspaceRequest {
 
   string region_id = 2;
   string name = 3;
-  string description = 4;
+  optional string description = 4;
 
   AirspaceVolume volume = 5;
 
-  int64 capacity = 6;
+  optional int64 capacity = 6;
 
-  string regulatory_authority = 7;
+  optional string regulatory_authority = 7;
 
-  string request_idempotency_key = 8;
+  optional string request_idempotency_key = 8;
+
+  map<string, string> labels = 9;
 }
 
 message CreateAirspaceResponse {
   Airspace airspace = 1;
-  drone.platform.common.v1.IdempotencyMetadata idempotency = 2;
+  optional drone.platform.common.v1.IdempotencyMetadata idempotency = 2;
+  optional drone.platform.common.v1.ErrorInfo error = 3;
 }
 
 message GetAirspaceRequest {
@@ -119,6 +122,7 @@ message GetAirspaceRequest {
 
 message GetAirspaceResponse {
   Airspace airspace = 1;
+  optional drone.platform.common.v1.ErrorInfo error = 2;
 }
 
 message UpdateAirspaceRequest {
@@ -126,27 +130,29 @@ message UpdateAirspaceRequest {
 
   Airspace airspace = 2;
 
-  google.protobuf.FieldMask update_mask = 3;
+  optional google.protobuf.FieldMask update_mask = 3;
 
-  string request_idempotency_key = 4;
+  optional string request_idempotency_key = 4;
 }
 
 message UpdateAirspaceResponse {
   Airspace airspace = 1;
+  optional drone.platform.common.v1.ErrorInfo error = 2;
 }
 
 message ListAirspaceRequest {
   drone.platform.common.v1.RequestMetadata metadata = 1;
 
-  drone.platform.common.v1.PageRequest page = 2;
+  optional drone.platform.common.v1.PageRequest page = 2;
 
-  string region_id = 3;
-  AirspaceStatus status = 4;
+  optional string region_id = 3;
+  optional AirspaceStatus status = 4;
 }
 
 message ListAirspaceResponse {
   repeated Airspace airspace = 1;
-  drone.platform.common.v1.PageResponse page = 2;
+  optional drone.platform.common.v1.PageResponse page = 2;
+  optional drone.platform.common.v1.ErrorInfo error = 3;
 }
 
 message GetAirspaceAvailabilityRequest {
@@ -159,17 +165,19 @@ message GetAirspaceAvailabilityRequest {
   google.protobuf.Timestamp start_at = 4;
   google.protobuf.Timestamp end_at = 5;
 
-  int64 requested_capacity = 6;
+  optional int64 requested_capacity = 6;
 }
 
 message GetAirspaceAvailabilityResponse {
   bool available = 1;
 
-  int64 available_capacity = 2;
+  optional int64 available_capacity = 2;
 
   repeated AirspaceRestriction blocking_restrictions = 3;
 
   repeated string conflicting_reservation_ids = 4;
+
+  optional drone.platform.common.v1.ErrorInfo error = 5;
 }
 
 service AirspaceService {

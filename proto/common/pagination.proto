@@ -9,10 +9,10 @@ import "google/protobuf/field_mask.proto";
 message PageRequest {
   // Number of records requested.
   // Services should enforce their own maximum page size.
-  int32 page_size = 1;
+  optional int32 page_size = 1;
 
   // Opaque continuation token returned by the previous request.
-  string page_token = 2;
+  optional string page_token = 2;
 
   // Optional stable ordering expression.
   //
@@ -22,13 +22,13 @@ message PageRequest {
   //
   // Services must validate supported fields rather than accepting arbitrary
   // database expressions.
-  string order_by = 3;
+  optional string order_by = 3;
 }
 
 message PageResponse {
   // Opaque continuation token for the next page.
   // Empty when there are no more results.
-  string next_page_token = 1;
+  optional string next_page_token = 1;
 
   // Indicates whether additional results exist.
   bool has_more = 2;
@@ -38,14 +38,14 @@ message PageResponse {
 }
 
 message ListRequest {
-  PageRequest page = 1;
+  optional PageRequest page = 1;
 
   // Optional resource field mask for response projection.
-  google.protobuf.FieldMask read_mask = 2;
+  optional google.protobuf.FieldMask read_mask = 2;
 }
 
 message ListResponseMetadata {
-  PageResponse page = 1;
+  optional PageResponse page = 1;
 
   // Server-side request execution duration in milliseconds.
   int64 processing_time_ms = 2;

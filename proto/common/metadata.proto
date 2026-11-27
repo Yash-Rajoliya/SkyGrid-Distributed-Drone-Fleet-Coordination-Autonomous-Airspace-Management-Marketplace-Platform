@@ -11,37 +11,37 @@ message RequestMetadata {
   string request_id = 1;
 
   // Identifier used to connect multiple requests/events.
-  string correlation_id = 2;
+  optional string correlation_id = 2;
 
   // Identifier of the operation that caused this request.
-  string causation_id = 3;
+  optional string causation_id = 3;
 
   // W3C trace context / distributed tracing identifier.
-  string trace_id = 4;
+  optional string trace_id = 4;
 
   // Logical source of the request.
-  string source = 5;
+  optional string source = 5;
 
   // Authenticated principal.
-  string principal_id = 6;
+  optional string principal_id = 6;
 
   // Tenant / organization boundary.
   string tenant_id = 7;
 
   // Regional cell processing the request.
-  string region_id = 8;
+  optional string region_id = 8;
 
   // Client-generated idempotency key.
-  string idempotency_key = 9;
+  optional string idempotency_key = 9;
 
   // Client timestamp.
   google.protobuf.Timestamp requested_at = 10;
 
   // Optional client version.
-  string client_version = 11;
+  optional string client_version = 11;
 
   // Optional API version.
-  string api_version = 12;
+  optional string api_version = 12;
 }
 
 message ResourceMetadata {
@@ -49,15 +49,15 @@ message ResourceMetadata {
 
   string tenant_id = 2;
 
-  string region_id = 3;
+  optional string region_id = 3;
 
-  string created_by = 4;
+  optional string created_by = 4;
 
-  string updated_by = 5;
+  optional string updated_by = 5;
 
   google.protobuf.Timestamp created_at = 6;
 
-  google.protobuf.Timestamp updated_at = 7;
+  optional google.protobuf.Timestamp updated_at = 7;
 
   // Optimistic concurrency version.
   int64 version = 8;
@@ -66,7 +66,7 @@ message ResourceMetadata {
   int64 sequence = 9;
 
   // ETag-style concurrency token.
-  string etag = 10;
+  optional string etag = 10;
 }
 
 message OwnershipMetadata {
@@ -74,25 +74,25 @@ message OwnershipMetadata {
   string owner_id = 1;
 
   // Shard responsible for the resource.
-  string shard_id = 2;
+  optional string shard_id = 2;
 
   // Lease identifier.
-  string lease_id = 3;
+  optional string lease_id = 3;
 
   // Fencing token used to prevent stale owners from writing.
   int64 fencing_token = 4;
 
-  google.protobuf.Timestamp lease_expires_at = 5;
+  optional google.protobuf.Timestamp lease_expires_at = 5;
 }
 
 message IdempotencyMetadata {
   string idempotency_key = 1;
 
   // Server-side request fingerprint.
-  string request_hash = 2;
+  optional string request_hash = 2;
 
   // Identifier of the resulting operation/resource.
-  string operation_id = 3;
+  optional string operation_id = 3;
 
   // Whether the response was returned from an idempotency record.
   bool replayed_response = 4;

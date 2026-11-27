@@ -6,9 +6,10 @@ option go_package = "github.com/Yash-Rajoliya/drone-fleet-coordination-airspace-
 
 import "google/protobuf/timestamp.proto";
 
-import "proto/common/errors.proto";
-import "proto/common/metadata.proto";
-import "proto/common/pagination.proto";
+import "proto/common/v1/errors.proto";
+import "proto/common/v1/metadata.proto";
+import "proto/common/v1/pagination.proto";
+import "proto/airspace/v1/airspace.proto";
 
 enum ReservationStatus {
   RESERVATION_STATUS_UNSPECIFIED = 0;
@@ -35,9 +36,9 @@ message AirspaceReservation {
   string reservation_id = 2;
 
   string organization_id = 3;
-  string fleet_id = 4;
-  string mission_id = 5;
-  string drone_id = 6;
+  optional string fleet_id = 4;
+  optional string mission_id = 5;
+  optional string drone_id = 6;
 
   string airspace_id = 7;
   string region_id = 8;
@@ -52,24 +53,26 @@ message AirspaceReservation {
 
   int64 requested_capacity = 14;
 
-  string conflict_group_id = 15;
+  optional string conflict_group_id = 15;
 
-  string reason = 16;
+  optional string reason = 16;
 
-  string regulatory_reference = 17;
+  optional string regulatory_reference = 17;
 
   google.protobuf.Timestamp created_at = 18;
-  google.protobuf.Timestamp confirmed_at = 19;
-  google.protobuf.Timestamp released_at = 20;
+  optional google.protobuf.Timestamp confirmed_at = 19;
+  optional google.protobuf.Timestamp released_at = 20;
+
+  map<string, string> labels = 21;
 }
 
 message CreateReservationRequest {
   drone.platform.common.v1.RequestMetadata metadata = 1;
 
   string organization_id = 2;
-  string fleet_id = 3;
-  string mission_id = 4;
-  string drone_id = 5;
+  optional string fleet_id = 3;
+  optional string mission_id = 4;
+  optional string drone_id = 5;
 
   string airspace_id = 6;
   string region_id = 7;
@@ -83,15 +86,19 @@ message CreateReservationRequest {
 
   int64 requested_capacity = 12;
 
-  string reason = 13;
+  optional string reason = 13;
 
-  string request_idempotency_key = 14;
+  optional string request_idempotency_key = 14;
+
+  map<string, string> labels = 15;
 }
 
 message CreateReservationResponse {
   AirspaceReservation reservation = 1;
 
-  drone.platform.common.v1.IdempotencyMetadata idempotency = 2;
+  optional drone.platform.common.v1.IdempotencyMetadata idempotency = 2;
+
+  optional drone.platform.common.v1.ErrorInfo error = 3;
 }
 
 message GetReservationRequest {
@@ -102,26 +109,30 @@ message GetReservationRequest {
 
 message GetReservationResponse {
   AirspaceReservation reservation = 1;
+
+  optional drone.platform.common.v1.ErrorInfo error = 2;
 }
 
 message ListReservationsRequest {
   drone.platform.common.v1.RequestMetadata metadata = 1;
 
-  drone.platform.common.v1.PageRequest page = 2;
+  optional drone.platform.common.v1.PageRequest page = 2;
 
-  string organization_id = 3;
-  string fleet_id = 4;
-  string mission_id = 5;
-  string drone_id = 6;
-  string region_id = 7;
+  optional string organization_id = 3;
+  optional string fleet_id = 4;
+  optional string mission_id = 5;
+  optional string drone_id = 6;
+  optional string region_id = 7;
 
-  ReservationStatus status = 8;
+  optional ReservationStatus status = 8;
 }
 
 message ListReservationsResponse {
   repeated AirspaceReservation reservations = 1;
 
-  drone.platform.common.v1.PageResponse page = 2;
+  optional drone.platform.common.v1.PageResponse page = 2;
+
+  optional drone.platform.common.v1.ErrorInfo error = 3;
 }
 
 message ConfirmReservationRequest {
@@ -129,13 +140,15 @@ message ConfirmReservationRequest {
 
   string reservation_id = 2;
 
-  int64 expected_version = 3;
+  optional int64 expected_version = 3;
 
-  string request_idempotency_key = 4;
+  optional string request_idempotency_key = 4;
 }
 
 message ConfirmReservationResponse {
   AirspaceReservation reservation = 1;
+
+  optional drone.platform.common.v1.ErrorInfo error = 2;
 }
 
 message ReleaseReservationRequest {
@@ -143,13 +156,15 @@ message ReleaseReservationRequest {
 
   string reservation_id = 2;
 
-  string reason = 3;
+  optional string reason = 3;
 
-  string request_idempotency_key = 4;
+  optional string request_idempotency_key = 4;
 }
 
 message ReleaseReservationResponse {
   AirspaceReservation reservation = 1;
+
+  optional drone.platform.common.v1.ErrorInfo error = 2;
 }
 
 service ReservationService {

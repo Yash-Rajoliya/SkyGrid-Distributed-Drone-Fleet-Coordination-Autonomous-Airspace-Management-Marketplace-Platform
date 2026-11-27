@@ -7,8 +7,8 @@ option go_package = "github.com/Yash-Rajoliya/drone-fleet-coordination-airspace-
 import "google/protobuf/duration.proto";
 import "google/protobuf/timestamp.proto";
 
-import "proto/common/errors.proto";
-import "proto/common/metadata.proto";
+import "proto/common/v1/errors.proto";
+import "proto/common/v1/metadata.proto";
 
 enum CommandType {
   COMMAND_TYPE_UNSPECIFIED = 0;
@@ -73,9 +73,9 @@ enum CommandStatus {
 message Command {
   string command_id = 1;
 
-  string mission_id = 2;
+  optional string mission_id = 2;
   string drone_id = 3;
-  string fleet_id = 4;
+  optional string fleet_id = 4;
 
   CommandType type = 5;
   CommandSource source = 6;
@@ -84,22 +84,22 @@ message Command {
   int64 sequence = 8;
 
   google.protobuf.Timestamp issued_at = 9;
-  google.protobuf.Timestamp expires_at = 10;
+  optional google.protobuf.Timestamp expires_at = 10;
 
-  string issuer_id = 11;
+  optional string issuer_id = 11;
 
-  string authorization_context_id = 12;
+  optional string authorization_context_id = 12;
 
-  bytes payload = 13;
+  optional bytes payload = 13;
 
-  string payload_type = 14;
+  optional string payload_type = 14;
 
-  string signature = 15;
-  string signing_key_id = 16;
+  optional string signature = 15;
+  optional string signing_key_id = 16;
 
   CommandStatus status = 17;
 
-  string region_id = 18;
+  optional string region_id = 18;
 
   drone.platform.common.v1.RequestMetadata metadata = 19;
 }
@@ -109,16 +109,18 @@ message NavigateCommand {
   double longitude = 2;
   double altitude_m = 3;
 
-  double speed_mps = 4;
-  double heading_degrees = 5;
+  optional double speed_mps = 4;
+  optional double heading_degrees = 5;
 }
 
 message AltitudeCommand {
   double altitude_m = 1;
+  optional double climb_rate_mps = 2;
 }
 
 message SpeedCommand {
   double speed_mps = 1;
+  optional double accel_mps2 = 2;
 }
 
 message CommandEnvelope {
@@ -134,7 +136,7 @@ message CommandEnvelope {
 message IssueCommandRequest {
   drone.platform.common.v1.RequestMetadata metadata = 1;
 
-  string mission_id = 2;
+  optional string mission_id = 2;
   string drone_id = 3;
 
   CommandType type = 4;
@@ -146,18 +148,19 @@ message IssueCommandRequest {
     SpeedCommand speed = 8;
   }
 
-  string reason = 9;
+  optional string reason = 9;
 
-  int64 expected_sequence = 10;
+  optional int64 expected_sequence = 10;
 
-  google.protobuf.Duration ttl = 11;
+  optional google.protobuf.Duration ttl = 11;
 
-  string request_idempotency_key = 12;
+  optional string request_idempotency_key = 12;
 }
 
 message IssueCommandResponse {
   Command command = 1;
-  drone.platform.common.v1.IdempotencyMetadata idempotency = 2;
+  optional drone.platform.common.v1.IdempotencyMetadata idempotency = 2;
+  optional drone.platform.common.v1.ErrorInfo error = 3;
 }
 
 message GetCommandRequest {
@@ -167,6 +170,7 @@ message GetCommandRequest {
 
 message GetCommandResponse {
   Command command = 1;
+  optional drone.platform.common.v1.ErrorInfo error = 2;
 }
 
 message CommandAcknowledgement {
@@ -178,9 +182,11 @@ message CommandAcknowledgement {
 
   CommandStatus status = 4;
 
-  string message = 5;
+  optional string message = 5;
 
   google.protobuf.Timestamp acknowledged_at = 6;
+
+  optional drone.platform.common.v1.ErrorInfo error = 7;
 }
 
 message CancelCommandRequest {
@@ -188,13 +194,14 @@ message CancelCommandRequest {
 
   string command_id = 2;
 
-  string reason = 3;
+  optional string reason = 3;
 
-  string request_idempotency_key = 4;
+  optional string request_idempotency_key = 4;
 }
 
 message CancelCommandResponse {
   Command command = 1;
+  optional drone.platform.common.v1.ErrorInfo error = 2;
 }
 
 service CommandService {

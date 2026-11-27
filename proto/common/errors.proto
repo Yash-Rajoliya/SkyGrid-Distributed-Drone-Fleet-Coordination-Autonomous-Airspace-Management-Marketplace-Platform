@@ -50,8 +50,8 @@ enum ErrorCode {
 message ErrorDetail {
   string field = 1;
   string reason = 2;
-  string description = 3;
-  string rejected_value = 4;
+  optional string description = 3;
+  optional string rejected_value = 4;
 }
 
 message ErrorInfo {
@@ -59,25 +59,28 @@ message ErrorInfo {
 
   string message = 2;
 
-  string request_id = 3;
-  string correlation_id = 4;
+  optional string request_id = 3;
+  optional string correlation_id = 4;
 
   google.protobuf.Timestamp occurred_at = 5;
 
   repeated ErrorDetail details = 6;
 
   // Optional retry-after duration in milliseconds.
-  int64 retry_after_ms = 7;
+  optional int64 retry_after_ms = 7;
 
   // Whether retrying the same request is safe.
   bool retryable = 8;
 
   // Machine-readable service name.
-  string service = 9;
+  optional string service = 9;
 
   // Region that produced the error.
-  string region_id = 10;
+  optional string region_id = 10;
 
   // Additional structured information.
   repeated google.protobuf.Any metadata = 11;
+
+  // Optional tenant/organization scope for cross-service audit correlation.
+  optional string tenant_id = 12;
 }

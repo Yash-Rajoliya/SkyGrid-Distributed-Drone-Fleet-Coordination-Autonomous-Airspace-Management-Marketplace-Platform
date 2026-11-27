@@ -72,6 +72,9 @@ CREATE TABLE airspace_zones (
         CHECK (priority BETWEEN 0 AND 100)
 );
 
+CREATE UNIQUE INDEX airspace_region_name_effective_uq
+    ON airspace_zones (region_id, LOWER(name), effective_from);
+
 CREATE INDEX airspace_region_status_idx
     ON airspace_zones (region_id, status);
 
@@ -79,7 +82,7 @@ CREATE INDEX airspace_effective_period_idx
     ON airspace_zones (effective_from, effective_until);
 
 CREATE INDEX airspace_geometry_gist_idx
-    ON airspace_zones USING GIST (geometry);
+    ON airspace_zones USING GIST ((geometry::geometry));
 
 CREATE INDEX airspace_altitude_idx
     ON airspace_zones (

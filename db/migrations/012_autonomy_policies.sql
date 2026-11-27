@@ -79,6 +79,14 @@ CREATE UNIQUE INDEX autonomy_policy_tenant_name_version_uq
         version
     );
 
+CREATE UNIQUE INDEX autonomy_policy_single_active_uq
+    ON autonomy_policies (
+        tenant_id,
+        region_id,
+        LOWER(name)
+    )
+    WHERE status = 'active';
+
 CREATE INDEX autonomy_policy_region_status_idx
     ON autonomy_policies (region_id, status);
 
@@ -94,3 +102,21 @@ CREATE TRIGGER autonomy_policies_set_updated_at
 BEFORE UPDATE ON autonomy_policies
 FOR EACH ROW
 EXECUTE FUNCTION platform.set_updated_at();
+
+-- Attach missions.autonomy_policy_id foreign key now that autonomy_policies exists.
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1
+        FROM pg_constraint
+        WHERE conname = 'missions_autonomy_policy_fk'
+          AND conrelid = 'missions'::regclass
+    ) THEN
+        ALTER TABLE missions
+            ADD CONSTRAINT missions_autonomy_policy_fk
+            FOREIGN KEY (autonomy_policy_id)
+            REFERENCES autonomy_policies(autonomy_policy_id)
+            ON DELETE SET NULL;
+    END IF;
+END
+$$;

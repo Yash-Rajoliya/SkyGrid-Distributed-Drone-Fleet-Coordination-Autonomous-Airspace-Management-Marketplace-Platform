@@ -119,13 +119,16 @@ CREATE INDEX missions_region_status_idx
     ON missions (region_id, status);
 
 CREATE INDEX missions_fleet_status_idx
-    ON missions (fleet_id, status);
+    ON missions (fleet_id, status)
+    WHERE fleet_id IS NOT NULL;
 
 CREATE INDEX missions_drone_status_idx
-    ON missions (drone_id, status);
+    ON missions (drone_id, status)
+    WHERE drone_id IS NOT NULL;
 
 CREATE INDEX missions_pilot_status_idx
-    ON missions (pilot_id, status);
+    ON missions (pilot_id, status)
+    WHERE pilot_id IS NOT NULL;
 
 CREATE INDEX missions_requested_start_idx
     ON missions (requested_start_at);
@@ -144,12 +147,32 @@ CREATE INDEX missions_active_idx
     );
 
 CREATE INDEX missions_origin_gist_idx
-    ON missions USING GIST (origin);
+    ON missions USING GIST ((origin::geometry))
+    WHERE origin IS NOT NULL;
 
 CREATE INDEX missions_destination_gist_idx
-    ON missions USING GIST (destination);
+    ON missions USING GIST ((destination::geometry))
+    WHERE destination IS NOT NULL;
 
 CREATE TRIGGER missions_set_updated_at
 BEFORE UPDATE ON missions
 FOR EACH ROW
 EXECUTE FUNCTION platform.set_updated_at();
+
+-- Establish foreign key from drones.current_mission_id -> missions.mission_id now that missions exists.
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1
+        FROM pg_constraint
+        WHERE conname = 'drones_current_mission_fk'
+          AND conrelid = 'drones'::regclass
+    ) THEN
+        ALTER TABLE drones
+            ADD CONSTRAINT drones_current_mission_fk
+            FOREIGN KEY (current_mission_id)
+            REFERENCES missions(mission_id)
+            ON DELETE SET NULL;
+    END IF;
+END
+$$;

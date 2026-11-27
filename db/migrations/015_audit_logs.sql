@@ -91,35 +91,44 @@ CREATE INDEX audit_tenant_occurred_idx
     ON audit_logs (
         tenant_id,
         occurred_at DESC
-    );
+    )
+    WHERE tenant_id IS NOT NULL;
 
 CREATE INDEX audit_actor_idx
-    ON audit_logs (actor_user_id, occurred_at DESC);
+    ON audit_logs (actor_user_id, occurred_at DESC)
+    WHERE actor_user_id IS NOT NULL;
 
 CREATE INDEX audit_resource_idx
     ON audit_logs (
         resource_type,
         resource_id,
         occurred_at DESC
-    );
+    )
+    WHERE resource_id IS NOT NULL;
 
 CREATE INDEX audit_mission_idx
-    ON audit_logs (mission_id, occurred_at DESC);
+    ON audit_logs (mission_id, occurred_at DESC)
+    WHERE mission_id IS NOT NULL;
 
 CREATE INDEX audit_drone_idx
-    ON audit_logs (drone_id, occurred_at DESC);
+    ON audit_logs (drone_id, occurred_at DESC)
+    WHERE drone_id IS NOT NULL;
 
 CREATE INDEX audit_region_idx
-    ON audit_logs (region_id, occurred_at DESC);
+    ON audit_logs (region_id, occurred_at DESC)
+    WHERE region_id IS NOT NULL;
 
 CREATE INDEX audit_request_idx
-    ON audit_logs (request_id);
+    ON audit_logs (request_id)
+    WHERE request_id IS NOT NULL;
 
 CREATE INDEX audit_correlation_idx
-    ON audit_logs (correlation_id);
+    ON audit_logs (correlation_id)
+    WHERE correlation_id IS NOT NULL;
 
 CREATE INDEX audit_command_idx
-    ON audit_logs (command_id, command_sequence);
+    ON audit_logs (command_id, command_sequence)
+    WHERE command_id IS NOT NULL;
 
 CREATE INDEX audit_occurred_idx
     ON audit_logs (occurred_at DESC);

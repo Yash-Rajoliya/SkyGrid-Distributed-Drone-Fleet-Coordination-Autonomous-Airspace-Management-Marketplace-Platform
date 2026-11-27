@@ -67,6 +67,10 @@ CREATE TABLE airspace_reservations (
         CHECK (priority BETWEEN 0 AND 100)
 );
 
+CREATE UNIQUE INDEX reservations_token_uq
+    ON airspace_reservations (reservation_token)
+    WHERE reservation_token IS NOT NULL;
+
 CREATE INDEX reservations_mission_idx
     ON airspace_reservations (mission_id);
 
@@ -81,10 +85,12 @@ CREATE INDEX reservations_period_idx
     );
 
 CREATE INDEX reservations_geometry_gist_idx
-    ON airspace_reservations USING GIST (reservation_geometry);
+    ON airspace_reservations USING GIST ((reservation_geometry::geometry))
+    WHERE reservation_geometry IS NOT NULL;
 
 CREATE INDEX reservations_airspace_idx
-    ON airspace_reservations (airspace_id);
+    ON airspace_reservations (airspace_id)
+    WHERE airspace_id IS NOT NULL;
 
 CREATE INDEX reservations_active_idx
     ON airspace_reservations (region_id, reserved_from, reserved_until)
@@ -97,3 +103,21 @@ CREATE TRIGGER airspace_reservations_set_updated_at
 BEFORE UPDATE ON airspace_reservations
 FOR EACH ROW
 EXECUTE FUNCTION platform.set_updated_at();
+
+-- Attach missions.reservation_id foreign key now that airspace_reservations exists.
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1
+        FROM pg_constraint
+        WHERE conname = 'missions_reservation_fk'
+          AND conrelid = 'missions'::regclass
+    ) THEN
+        ALTER TABLE missions
+            ADD CONSTRAINT missions_reservation_fk
+            FOREIGN KEY (reservation_id)
+            REFERENCES airspace_reservations(reservation_id)
+            ON DELETE SET NULL;
+    END IF;
+END
+$$;

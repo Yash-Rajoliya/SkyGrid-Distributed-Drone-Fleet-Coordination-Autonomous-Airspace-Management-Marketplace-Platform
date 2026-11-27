@@ -112,16 +112,22 @@ CREATE INDEX drones_region_status_idx
     ON drones (region_id, status);
 
 CREATE INDEX drones_fleet_idx
-    ON drones (fleet_id);
+    ON drones (fleet_id)
+    WHERE fleet_id IS NOT NULL;
 
 CREATE INDEX drones_current_mission_idx
-    ON drones (current_mission_id);
+    ON drones (current_mission_id)
+    WHERE current_mission_id IS NOT NULL;
 
 CREATE INDEX drones_last_telemetry_idx
     ON drones (last_telemetry_at);
 
 CREATE INDEX drones_location_gist_idx
-    ON drones USING GIST (location);
+    ON drones USING GIST ((location::geometry));
+
+CREATE UNIQUE INDEX drones_tenant_serial_uq
+    ON drones (tenant_id, serial_number)
+    WHERE serial_number IS NOT NULL;
 
 CREATE UNIQUE INDEX drones_certificate_fingerprint_uq
     ON drones (device_certificate_fingerprint)

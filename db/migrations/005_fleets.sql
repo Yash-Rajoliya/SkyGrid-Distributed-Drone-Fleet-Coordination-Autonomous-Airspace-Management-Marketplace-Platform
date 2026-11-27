@@ -68,9 +68,20 @@ BEFORE UPDATE ON fleets
 FOR EACH ROW
 EXECUTE FUNCTION platform.set_updated_at();
 
-
-ALTER TABLE drones
-    ADD CONSTRAINT drones_fleet_fk
-    FOREIGN KEY (fleet_id)
-    REFERENCES fleets(fleet_id)
-    ON DELETE SET NULL;
+-- Establish foreign key from drones -> fleets now that fleets exists.
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1
+        FROM pg_constraint
+        WHERE conname = 'drones_fleet_fk'
+          AND conrelid = 'drones'::regclass
+    ) THEN
+        ALTER TABLE drones
+            ADD CONSTRAINT drones_fleet_fk
+            FOREIGN KEY (fleet_id)
+            REFERENCES fleets(fleet_id)
+            ON DELETE SET NULL;
+    END IF;
+END
+$$;

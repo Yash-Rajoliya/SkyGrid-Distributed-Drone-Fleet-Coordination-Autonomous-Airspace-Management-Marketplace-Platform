@@ -1,0 +1,139 @@
+syntax = "proto3";
+
+package drone.platform.autonomy.v1;
+
+option go_package = "github.com/Yash-Rajoliya/drone-fleet-coordination-airspace-marketplace/proto/gen/go/autonomy/v1;autonomyv1";
+
+import "google/protobuf/timestamp.proto";
+
+import "proto/common/errors.proto";
+import "proto/common/metadata.proto";
+
+enum TakeoverType {
+  TAKEOVER_TYPE_UNSPECIFIED = 0;
+  MANUAL = 1;
+  SAFETY_ESCALATION = 2;
+  EMERGENCY = 3;
+  AUTONOMY_FAILURE = 4;
+  COMMUNICATION_DEGRADATION = 5;
+  REGULATORY_INTERVENTION = 6;
+}
+
+enum TakeoverStatus {
+  TAKEOVER_STATUS_UNSPECIFIED = 0;
+  REQUESTED = 1;
+  AUTHORIZING = 2;
+  AUTHORIZED = 3;
+  ACTIVE = 4;
+  RELEASE_REQUESTED = 5;
+  RELEASED = 6;
+  FAILED = 7;
+  EXPIRED = 8;
+}
+
+message HumanTakeover {
+  string takeover_id = 1;
+
+  string mission_id = 2;
+  string drone_id = 3;
+  string fleet_id = 4;
+
+  string region_id = 5;
+
+  TakeoverType type = 6;
+  TakeoverStatus status = 7;
+
+  string requested_by = 8;
+  string authorized_by = 9;
+
+  google.protobuf.Timestamp requested_at = 10;
+  google.protobuf.Timestamp authorized_at = 11;
+  google.protobuf.Timestamp activated_at = 12;
+  google.protobuf.Timestamp released_at = 13;
+
+  string reason = 14;
+
+  string authorization_context_id = 15;
+
+  int64 command_sequence_boundary = 16;
+
+  bool emergency = 17;
+}
+
+message RequestTakeoverRequest {
+  drone.platform.common.v1.RequestMetadata metadata = 1;
+
+  string mission_id = 2;
+  string drone_id = 3;
+  string fleet_id = 4;
+
+  TakeoverType type = 5;
+
+  string reason = 6;
+
+  bool emergency = 7;
+
+  string request_idempotency_key = 8;
+}
+
+message RequestTakeoverResponse {
+  HumanTakeover takeover = 1;
+
+  drone.platform.common.v1.IdempotencyMetadata idempotency = 2;
+}
+
+message AuthorizeTakeoverRequest {
+  drone.platform.common.v1.RequestMetadata metadata = 1;
+
+  string takeover_id = 2;
+
+  string authorized_by = 3;
+
+  string authorization_context_id = 4;
+
+  string request_idempotency_key = 5;
+}
+
+message AuthorizeTakeoverResponse {
+  HumanTakeover takeover = 1;
+}
+
+message ReleaseTakeoverRequest {
+  drone.platform.common.v1.RequestMetadata metadata = 1;
+
+  string takeover_id = 2;
+
+  string released_by = 3;
+
+  string reason = 4;
+
+  string request_idempotency_key = 5;
+}
+
+message ReleaseTakeoverResponse {
+  HumanTakeover takeover = 1;
+}
+
+message GetTakeoverRequest {
+  drone.platform.common.v1.RequestMetadata metadata = 1;
+
+  string takeover_id = 2;
+}
+
+message GetTakeoverResponse {
+  HumanTakeover takeover = 1;
+}
+
+service HumanTakeoverService {
+  rpc RequestTakeover(RequestTakeoverRequest)
+      returns (RequestTakeoverResponse);
+
+  rpc AuthorizeTakeover(AuthorizeTakeoverRequest)
+      returns (AuthorizeTakeoverResponse);
+
+  rpc ReleaseTakeover(ReleaseTakeoverRequest)
+      returns (ReleaseTakeoverResponse);
+
+  rpc GetTakeover(GetTakeoverRequest)
+      returns (GetTakeoverResponse);
+}

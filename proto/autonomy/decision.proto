@@ -1,0 +1,215 @@
+syntax = "proto3";
+
+package drone.platform.autonomy.v1;
+
+option go_package = "github.com/Yash-Rajoliya/drone-fleet-coordination-airspace-marketplace/proto/gen/go/autonomy/v1;autonomyv1";
+
+import "google/protobuf/timestamp.proto";
+
+import "proto/common/errors.proto";
+import "proto/common/metadata.proto";
+import "proto/mission/command.proto";
+
+enum AutonomyMode {
+  AUTONOMY_MODE_UNSPECIFIED = 0;
+  HUMAN_CONTROLLED = 1;
+  SEMI_AUTONOMOUS = 2;
+  FULLY_AUTONOMOUS = 3;
+}
+
+enum DecisionStatus {
+  DECISION_STATUS_UNSPECIFIED = 0;
+  PROPOSED = 1;
+  POLICY_REVIEW = 2;
+  SAFETY_REVIEW = 3;
+  AUTHORIZATION_REVIEW = 4;
+  APPROVED = 5;
+  REJECTED = 6;
+  ESCALATED_TO_HUMAN = 7;
+  EXECUTED = 8;
+  EXECUTION_FAILED = 9;
+  EXPIRED = 10;
+}
+
+enum DecisionType {
+  DECISION_TYPE_UNSPECIFIED = 0;
+  CONTINUE_MISSION = 1;
+  REPLAN_ROUTE = 2;
+  CHANGE_ALTITUDE = 3;
+  CHANGE_SPEED = 4;
+  RETURN_TO_HOME = 5;
+  PAUSE_MISSION = 6;
+  RESUME_MISSION = 7;
+  REASSIGN_DRONE = 8;
+  REROUTE_AIRSPACE = 9;
+  EMERGENCY_RESPONSE = 10;
+  FLEET_REBALANCE = 11;
+}
+
+message AutonomyDecision {
+  string decision_id = 1;
+
+  string mission_id = 2;
+  string drone_id = 3;
+  string fleet_id = 4;
+
+  string region_id = 5;
+
+  AutonomyMode mode = 6;
+  DecisionType type = 7;
+  DecisionStatus status = 8;
+
+  int64 decision_sequence = 9;
+
+  google.protobuf.Timestamp created_at = 10;
+  google.protobuf.Timestamp expires_at = 11;
+
+  DecisionContext context = 12;
+
+  DecisionProposal proposal = 13;
+
+  PolicyEvaluation policy_evaluation = 14;
+  SafetyEvaluation safety_evaluation = 15;
+  AuthorizationEvaluation authorization_evaluation = 16;
+
+  string model_name = 17;
+  string model_version = 18;
+
+  string planner_version = 19;
+
+  double confidence = 20;
+
+  string escalation_reason = 21;
+
+  string human_approval_id = 22;
+}
+
+message DecisionContext {
+  string mission_state = 1;
+  string drone_state = 2;
+
+  double battery_ratio = 3;
+
+  double latitude = 4;
+  double longitude = 5;
+  double altitude_m = 6;
+
+  double wind_speed_mps = 7;
+
+  repeated string active_restrictions = 8;
+  repeated string active_conflicts = 9;
+
+  map<string, string> features = 10;
+}
+
+message DecisionProposal {
+  drone.platform.mission.v1.CommandType command_type = 1;
+
+  oneof action {
+    drone.platform.mission.v1.NavigateCommand navigate = 2;
+    drone.platform.mission.v1.AltitudeCommand altitude = 3;
+    drone.platform.mission.v1.SpeedCommand speed = 4;
+  }
+
+  string rationale = 5;
+
+  repeated string alternatives = 6;
+}
+
+message PolicyEvaluation {
+  bool allowed = 1;
+
+  repeated string passed_policies = 2;
+  repeated string failed_policies = 3;
+
+  string policy_version = 4;
+
+  string rejection_reason = 5;
+}
+
+message SafetyEvaluation {
+  bool safe = 1;
+
+  repeated string passed_checks = 2;
+  repeated string failed_checks = 3;
+
+  repeated string warnings = 4;
+
+  string safety_policy_version = 5;
+
+  string rejection_reason = 6;
+}
+
+message AuthorizationEvaluation {
+  bool authorized = 1;
+
+  string principal_id = 2;
+
+  repeated string permissions = 3;
+
+  string authorization_policy_version = 4;
+
+  string rejection_reason = 5;
+}
+
+message EvaluateDecisionRequest {
+  drone.platform.common.v1.RequestMetadata metadata = 1;
+
+  string mission_id = 2;
+  string drone_id = 3;
+  string fleet_id = 4;
+
+  AutonomyMode mode = 5;
+  DecisionType requested_type = 6;
+
+  DecisionContext context = 7;
+
+  string request_idempotency_key = 8;
+}
+
+message EvaluateDecisionResponse {
+  AutonomyDecision decision = 1;
+
+  drone.platform.common.v1.IdempotencyMetadata idempotency = 2;
+}
+
+message ApproveDecisionRequest {
+  drone.platform.common.v1.RequestMetadata metadata = 1;
+
+  string decision_id = 2;
+
+  string approver_id = 3;
+
+  string approval_reason = 4;
+
+  string request_idempotency_key = 5;
+}
+
+message ApproveDecisionResponse {
+  AutonomyDecision decision = 1;
+}
+
+message RejectDecisionRequest {
+  drone.platform.common.v1.RequestMetadata metadata = 1;
+
+  string decision_id = 2;
+
+  string rejection_reason = 3;
+
+  string request_idempotency_key = 4;
+}
+
+message RejectDecisionResponse {
+  AutonomyDecision decision = 1;
+}
+
+service AutonomyDecisionService {
+  rpc EvaluateDecision(EvaluateDecisionRequest)
+      returns (EvaluateDecisionResponse);
+
+  rpc ApproveDecision(ApproveDecisionRequest)
+      returns (ApproveDecisionResponse);
+
+  rpc RejectDecision(RejectDecisionRequest)
+      returns (RejectDecisionResponse);
+}

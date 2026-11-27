@@ -1,0 +1,170 @@
+syntax = "proto3";
+
+package drone.platform.airspace.v1;
+
+option go_package = "github.com/Yash-Rajoliya/drone-fleet-coordination-airspace-marketplace/proto/gen/go/airspace/v1;airspacev1";
+
+import "google/protobuf/timestamp.proto";
+
+import "proto/common/errors.proto";
+import "proto/common/metadata.proto";
+import "proto/common/pagination.proto";
+
+enum ReservationStatus {
+  RESERVATION_STATUS_UNSPECIFIED = 0;
+  RESERVATION_STATUS_PENDING = 1;
+  RESERVATION_STATUS_CONFIRMED = 2;
+  RESERVATION_STATUS_ACTIVE = 3;
+  RESERVATION_STATUS_EXPIRED = 4;
+  RESERVATION_STATUS_CANCELLED = 5;
+  RESERVATION_STATUS_REJECTED = 6;
+  RESERVATION_STATUS_RELEASED = 7;
+}
+
+enum ReservationPriority {
+  RESERVATION_PRIORITY_UNSPECIFIED = 0;
+  RESERVATION_PRIORITY_STANDARD = 1;
+  RESERVATION_PRIORITY_HIGH = 2;
+  RESERVATION_PRIORITY_CRITICAL = 3;
+  RESERVATION_PRIORITY_EMERGENCY = 4;
+}
+
+message AirspaceReservation {
+  drone.platform.common.v1.ResourceMetadata metadata = 1;
+
+  string reservation_id = 2;
+
+  string organization_id = 3;
+  string fleet_id = 4;
+  string mission_id = 5;
+  string drone_id = 6;
+
+  string airspace_id = 7;
+  string region_id = 8;
+
+  AirspaceVolume volume = 9;
+
+  google.protobuf.Timestamp start_at = 10;
+  google.protobuf.Timestamp end_at = 11;
+
+  ReservationStatus status = 12;
+  ReservationPriority priority = 13;
+
+  int64 requested_capacity = 14;
+
+  string conflict_group_id = 15;
+
+  string reason = 16;
+
+  string regulatory_reference = 17;
+
+  google.protobuf.Timestamp created_at = 18;
+  google.protobuf.Timestamp confirmed_at = 19;
+  google.protobuf.Timestamp released_at = 20;
+}
+
+message CreateReservationRequest {
+  drone.platform.common.v1.RequestMetadata metadata = 1;
+
+  string organization_id = 2;
+  string fleet_id = 3;
+  string mission_id = 4;
+  string drone_id = 5;
+
+  string airspace_id = 6;
+  string region_id = 7;
+
+  AirspaceVolume volume = 8;
+
+  google.protobuf.Timestamp start_at = 9;
+  google.protobuf.Timestamp end_at = 10;
+
+  ReservationPriority priority = 11;
+
+  int64 requested_capacity = 12;
+
+  string reason = 13;
+
+  string request_idempotency_key = 14;
+}
+
+message CreateReservationResponse {
+  AirspaceReservation reservation = 1;
+
+  drone.platform.common.v1.IdempotencyMetadata idempotency = 2;
+}
+
+message GetReservationRequest {
+  drone.platform.common.v1.RequestMetadata metadata = 1;
+
+  string reservation_id = 2;
+}
+
+message GetReservationResponse {
+  AirspaceReservation reservation = 1;
+}
+
+message ListReservationsRequest {
+  drone.platform.common.v1.RequestMetadata metadata = 1;
+
+  drone.platform.common.v1.PageRequest page = 2;
+
+  string organization_id = 3;
+  string fleet_id = 4;
+  string mission_id = 5;
+  string drone_id = 6;
+  string region_id = 7;
+
+  ReservationStatus status = 8;
+}
+
+message ListReservationsResponse {
+  repeated AirspaceReservation reservations = 1;
+
+  drone.platform.common.v1.PageResponse page = 2;
+}
+
+message ConfirmReservationRequest {
+  drone.platform.common.v1.RequestMetadata metadata = 1;
+
+  string reservation_id = 2;
+
+  int64 expected_version = 3;
+
+  string request_idempotency_key = 4;
+}
+
+message ConfirmReservationResponse {
+  AirspaceReservation reservation = 1;
+}
+
+message ReleaseReservationRequest {
+  drone.platform.common.v1.RequestMetadata metadata = 1;
+
+  string reservation_id = 2;
+
+  string reason = 3;
+
+  string request_idempotency_key = 4;
+}
+
+message ReleaseReservationResponse {
+  AirspaceReservation reservation = 1;
+}
+
+service ReservationService {
+  rpc CreateReservation(CreateReservationRequest)
+      returns (CreateReservationResponse);
+
+  rpc GetReservation(GetReservationRequest)
+      returns (GetReservationResponse);
+
+  rpc ListReservations(ListReservationsRequest)
+      returns (ListReservationsResponse);
+
+  rpc ConfirmReservation(ConfirmReservationRequest)
+      returns (ConfirmReservationResponse);
+
+  rpc ReleaseReservation(ReleaseReservationRequest)
+      returns (ReleaseReservationResponse);
+}

@@ -1,0 +1,185 @@
+syntax = "proto3";
+
+package drone.platform.safety.v1;
+
+option go_package = "github.com/Yash-Rajoliya/drone-fleet-coordination-airspace-marketplace/proto/gen/go/safety/v1;safetyv1";
+
+import "google/protobuf/timestamp.proto";
+
+import "proto/common/errors.proto";
+import "proto/common/metadata.proto";
+import "proto/mission/command.proto";
+
+enum SafetyDecision {
+  SAFETY_DECISION_UNSPECIFIED = 0;
+  ALLOW = 1;
+  ALLOW_WITH_WARNING = 2;
+  REJECT = 3;
+  ESCALATE = 4;
+  EMERGENCY_STOP = 5;
+}
+
+enum SafetySeverity {
+  SAFETY_SEVERITY_UNSPECIFIED = 0;
+  INFO = 1;
+  WARNING = 2;
+  HIGH = 3;
+  CRITICAL = 4;
+  EMERGENCY = 5;
+}
+
+enum SafetyCheckType {
+  SAFETY_CHECK_TYPE_UNSPECIFIED = 0;
+  GEOFENCE = 1;
+  ALTITUDE = 2;
+  SEPARATION = 3;
+  AIRSPACE = 4;
+  BATTERY = 5;
+  WEATHER = 6;
+  GPS = 7;
+  COMMUNICATION = 8;
+  DRONE_HEALTH = 9;
+  MISSION_AUTHORIZATION = 10;
+  COMMAND_AUTHORIZATION = 11;
+  COMMAND_FRESHNESS = 12;
+  COMMAND_SEQUENCE = 13;
+  HUMAN_OVERRIDE = 14;
+}
+
+message SafetyCheck {
+  SafetyCheckType type = 1;
+
+  bool passed = 2;
+
+  SafetySeverity severity = 3;
+
+  string policy_id = 4;
+  string policy_version = 5;
+
+  string reason = 6;
+
+  map<string, string> evidence = 7;
+}
+
+message SafetyEvaluation {
+  string evaluation_id = 1;
+
+  string mission_id = 2;
+  string drone_id = 3;
+  string fleet_id = 4;
+
+  string region_id = 5;
+
+  SafetyDecision decision = 6;
+
+  repeated SafetyCheck checks = 7;
+
+  string policy_version = 8;
+
+  google.protobuf.Timestamp evaluated_at = 9;
+
+  int64 command_sequence = 10;
+
+  string command_id = 11;
+
+  bool requires_human_intervention = 12;
+
+  string escalation_reason = 13;
+}
+
+message ValidateCommandRequest {
+  drone.platform.common.v1.RequestMetadata metadata = 1;
+
+  drone.platform.mission.v1.CommandEnvelope command = 2;
+
+  SafetyContext context = 3;
+
+  string request_idempotency_key = 4;
+}
+
+message ValidateCommandResponse {
+  SafetyEvaluation evaluation = 1;
+}
+
+message SafetyContext {
+  string mission_id = 1;
+  string drone_id = 2;
+  string fleet_id = 3;
+  string region_id = 4;
+
+  double latitude = 5;
+  double longitude = 6;
+  double altitude_m = 7;
+
+  double battery_ratio = 8;
+
+  bool gps_healthy = 9;
+  bool communication_healthy = 10;
+
+  double wind_speed_mps = 11;
+
+  repeated string active_airspace_restrictions = 12;
+  repeated string active_geofences = 13;
+  repeated string active_conflicts = 14;
+
+  int64 latest_command_sequence = 15;
+}
+
+message EvaluateFlightSafetyRequest {
+  drone.platform.common.v1.RequestMetadata metadata = 1;
+
+  SafetyContext context = 2;
+
+  string mission_id = 3;
+  string drone_id = 4;
+
+  string request_idempotency_key = 5;
+}
+
+message EvaluateFlightSafetyResponse {
+  SafetyEvaluation evaluation = 1;
+}
+
+message EmergencyActionRequest {
+  drone.platform.common.v1.RequestMetadata metadata = 1;
+
+  string mission_id = 2;
+  string drone_id = 3;
+  string fleet_id = 4;
+
+  string reason = 5;
+
+  SafetySeverity severity = 6;
+
+  string request_idempotency_key = 7;
+}
+
+message EmergencyActionResponse {
+  SafetyEvaluation evaluation = 1;
+
+  drone.platform.mission.v1.CommandEnvelope command = 2;
+}
+
+message GetSafetyEvaluationRequest {
+  drone.platform.common.v1.RequestMetadata metadata = 1;
+
+  string evaluation_id = 2;
+}
+
+message GetSafetyEvaluationResponse {
+  SafetyEvaluation evaluation = 1;
+}
+
+service SafetyService {
+  rpc ValidateCommand(ValidateCommandRequest)
+      returns (ValidateCommandResponse);
+
+  rpc EvaluateFlightSafety(EvaluateFlightSafetyRequest)
+      returns (EvaluateFlightSafetyResponse);
+
+  rpc EmergencyAction(EmergencyActionRequest)
+      returns (EmergencyActionResponse);
+
+  rpc GetSafetyEvaluation(GetSafetyEvaluationRequest)
+      returns (GetSafetyEvaluationResponse);
+}

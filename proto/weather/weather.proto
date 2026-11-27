@@ -1,0 +1,201 @@
+syntax = "proto3";
+
+package drone.platform.weather.v1;
+
+option go_package = "github.com/Yash-Rajoliya/drone-fleet-coordination-airspace-marketplace/proto/gen/go/weather/v1;weatherv1";
+
+import "google/protobuf/timestamp.proto";
+
+import "proto/common/errors.proto";
+import "proto/common/metadata.proto";
+
+enum WeatherSeverity {
+  WEATHER_SEVERITY_UNSPECIFIED = 0;
+  CLEAR = 1;
+  ADVISORY = 2;
+  CAUTION = 3;
+  SEVERE = 4;
+  EXTREME = 5;
+}
+
+enum WeatherCondition {
+  WEATHER_CONDITION_UNSPECIFIED = 0;
+  CLEAR_SKY = 1;
+  CLOUDY = 2;
+  RAIN = 3;
+  HEAVY_RAIN = 4;
+  THUNDERSTORM = 5;
+  FOG = 6;
+  SNOW = 7;
+  HIGH_WIND = 8;
+  EXTREME_WIND = 9;
+  LOW_VISIBILITY = 10;
+  HAIL = 11;
+  ICING = 12;
+}
+
+message GeoPoint {
+  double latitude = 1;
+  double longitude = 2;
+  double altitude_m = 3;
+}
+
+message WeatherObservation {
+  string observation_id = 1;
+
+  string region_id = 2;
+
+  GeoPoint location = 3;
+
+  WeatherCondition condition = 4;
+  WeatherSeverity severity = 5;
+
+  double temperature_celsius = 6;
+
+  double wind_speed_mps = 7;
+  double wind_direction_degrees = 8;
+  double wind_gust_mps = 9;
+
+  double precipitation_mm_per_hour = 10;
+
+  double visibility_m = 11;
+
+  double cloud_base_m = 12;
+
+  double humidity_ratio = 13;
+
+  bool icing_risk = 14;
+  bool lightning_risk = 15;
+
+  google.protobuf.Timestamp observed_at = 16;
+  google.protobuf.Timestamp valid_until = 17;
+
+  string provider = 18;
+  string provider_version = 19;
+}
+
+message WeatherForecast {
+  string forecast_id = 1;
+
+  string region_id = 2;
+
+  GeoPoint location = 3;
+
+  google.protobuf.Timestamp valid_from = 4;
+  google.protobuf.Timestamp valid_until = 5;
+
+  WeatherCondition condition = 6;
+  WeatherSeverity severity = 7;
+
+  double temperature_celsius = 8;
+  double wind_speed_mps = 9;
+  double wind_direction_degrees = 10;
+  double wind_gust_mps = 11;
+
+  double precipitation_mm_per_hour = 12;
+  double visibility_m = 13;
+  double cloud_base_m = 14;
+
+  bool icing_risk = 15;
+  bool lightning_risk = 16;
+
+  double confidence = 17;
+
+  string provider = 18;
+  string provider_version = 19;
+}
+
+message GetWeatherRequest {
+  drone.platform.common.v1.RequestMetadata metadata = 1;
+
+  GeoPoint location = 2;
+
+  google.protobuf.Timestamp observed_at = 3;
+}
+
+message GetWeatherResponse {
+  WeatherObservation observation = 1;
+}
+
+message GetForecastRequest {
+  drone.platform.common.v1.RequestMetadata metadata = 1;
+
+  GeoPoint location = 2;
+
+  google.protobuf.Timestamp start_at = 3;
+  google.protobuf.Timestamp end_at = 4;
+
+  int32 interval_minutes = 5;
+}
+
+message GetForecastResponse {
+  repeated WeatherForecast forecasts = 1;
+}
+
+message GetRouteWeatherRequest {
+  drone.platform.common.v1.RequestMetadata metadata = 1;
+
+  string mission_id = 2;
+
+  repeated GeoPoint route_points = 3;
+
+  google.protobuf.Timestamp start_at = 4;
+  google.protobuf.Timestamp end_at = 5;
+}
+
+message RouteWeatherRisk {
+  GeoPoint location = 1;
+
+  google.protobuf.Timestamp valid_at = 2;
+
+  WeatherSeverity severity = 3;
+
+  repeated WeatherCondition conditions = 4;
+
+  repeated string risks = 5;
+
+  bool flight_safe = 6;
+
+  string recommended_action = 7;
+}
+
+message GetRouteWeatherResponse {
+  repeated RouteWeatherRisk risks = 1;
+
+  bool route_safe = 2;
+
+  WeatherSeverity maximum_severity = 3;
+
+  string recommendation = 4;
+}
+
+message WeatherAlert {
+  string alert_id = 1;
+
+  string region_id = 2;
+
+  WeatherSeverity severity = 3;
+
+  WeatherCondition condition = 4;
+
+  GeoPoint affected_area = 5;
+
+  google.protobuf.Timestamp issued_at = 6;
+  google.protobuf.Timestamp expires_at = 7;
+
+  string message = 8;
+
+  bool requires_replanning = 9;
+  bool blocks_autonomous_flight = 10;
+}
+
+service WeatherService {
+  rpc GetWeather(GetWeatherRequest)
+      returns (GetWeatherResponse);
+
+  rpc GetForecast(GetForecastRequest)
+      returns (GetForecastResponse);
+
+  rpc GetRouteWeather(GetRouteWeatherRequest)
+      returns (GetRouteWeatherResponse);
+}

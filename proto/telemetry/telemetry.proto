@@ -1,0 +1,211 @@
+syntax = "proto3";
+
+package drone.platform.telemetry.v1;
+
+option go_package = "github.com/Yash-Rajoliya/drone-fleet-coordination-airspace-marketplace/proto/gen/go/telemetry/v1;telemetryv1";
+
+import "google/protobuf/timestamp.proto";
+
+import "proto/common/errors.proto";
+import "proto/common/metadata.proto";
+
+enum TelemetryType {
+  TELEMETRY_TYPE_UNSPECIFIED = 0;
+  POSITION = 1;
+  ATTITUDE = 2;
+  VELOCITY = 3;
+  BATTERY = 4;
+  HEALTH = 5;
+  GPS = 6;
+  COMMUNICATION = 7;
+  NAVIGATION = 8;
+  ENVIRONMENT = 9;
+  FLIGHT_STATUS = 10;
+  SENSOR = 11;
+}
+
+message TelemetryEnvelope {
+  string event_id = 1;
+
+  string drone_id = 2;
+  string fleet_id = 3;
+  string mission_id = 4;
+
+  string device_id = 5;
+
+  string region_id = 6;
+
+  TelemetryType type = 7;
+
+  int64 sequence = 8;
+
+  google.protobuf.Timestamp device_timestamp = 9;
+  google.protobuf.Timestamp received_at = 10;
+
+  TelemetryPayload payload = 11;
+
+  string schema_version = 12;
+
+  string trace_id = 13;
+}
+
+message TelemetryPayload {
+  PositionTelemetry position = 1;
+  AttitudeTelemetry attitude = 2;
+  VelocityTelemetry velocity = 3;
+  BatteryTelemetry battery = 4;
+  HealthTelemetry health = 5;
+  GPSTelemetry gps = 6;
+  CommunicationTelemetry communication = 7;
+  FlightStatusTelemetry flight_status = 8;
+  EnvironmentTelemetry environment = 9;
+}
+
+message PositionTelemetry {
+  double latitude = 1;
+  double longitude = 2;
+  double altitude_m = 3;
+
+  double horizontal_accuracy_m = 4;
+  double vertical_accuracy_m = 5;
+}
+
+message AttitudeTelemetry {
+  double roll_degrees = 1;
+  double pitch_degrees = 2;
+  double yaw_degrees = 3;
+}
+
+message VelocityTelemetry {
+  double ground_speed_mps = 1;
+  double vertical_speed_mps = 2;
+
+  double north_mps = 3;
+  double east_mps = 4;
+  double down_mps = 5;
+}
+
+message BatteryTelemetry {
+  double charge_ratio = 1;
+
+  double voltage = 2;
+  double current_ampere = 3;
+  double temperature_celsius = 4;
+
+  int32 estimated_remaining_seconds = 5;
+
+  bool charging = 6;
+}
+
+message HealthTelemetry {
+  double health_score = 1;
+
+  bool gps_healthy = 2;
+  bool communication_healthy = 3;
+  bool navigation_healthy = 4;
+  bool propulsion_healthy = 5;
+
+  string diagnostic_code = 6;
+}
+
+message GPSTelemetry {
+  bool fix_available = 1;
+
+  int32 satellites = 2;
+
+  double horizontal_dilution = 3;
+  double vertical_dilution = 4;
+
+  double accuracy_m = 5;
+}
+
+message CommunicationTelemetry {
+  bool connected = 1;
+
+  int32 signal_strength_dbm = 2;
+
+  double packet_loss_ratio = 3;
+
+  int64 latency_ms = 4;
+}
+
+message FlightStatusTelemetry {
+  string flight_state = 1;
+
+  bool motors_armed = 2;
+
+  bool autonomous = 3;
+
+  double mission_progress_ratio = 4;
+}
+
+message EnvironmentTelemetry {
+  double temperature_celsius = 1;
+  double wind_speed_mps = 2;
+  double wind_direction_degrees = 3;
+  double precipitation_mm_per_hour = 4;
+  double visibility_m = 5;
+}
+
+message TelemetryBatch {
+  string batch_id = 1;
+
+  string drone_id = 2;
+  string mission_id = 3;
+  string region_id = 4;
+
+  repeated TelemetryEnvelope records = 5;
+
+  google.protobuf.Timestamp first_timestamp = 6;
+  google.protobuf.Timestamp last_timestamp = 7;
+}
+
+message TelemetryAck {
+  string batch_id = 1;
+
+  string drone_id = 2;
+
+  int64 highest_accepted_sequence = 3;
+
+  repeated int64 rejected_sequences = 4;
+
+  repeated string rejected_event_ids = 5;
+
+  string rejection_reason = 6;
+}
+
+message IngestTelemetryRequest {
+  drone.platform.common.v1.RequestMetadata metadata = 1;
+
+  oneof payload {
+    TelemetryEnvelope event = 2;
+    TelemetryBatch batch = 3;
+  }
+}
+
+message IngestTelemetryResponse {
+  TelemetryAck acknowledgement = 1;
+}
+
+message SubscribeTelemetryRequest {
+  drone.platform.common.v1.RequestMetadata metadata = 1;
+
+  string drone_id = 2;
+  string mission_id = 3;
+  string fleet_id = 4;
+  string region_id = 5;
+
+  repeated TelemetryType types = 6;
+
+  int64 start_sequence = 7;
+}
+
+service TelemetryService {
+  // Server receives telemetry continuously from a drone/device gateway.
+  rpc IngestTelemetry(stream IngestTelemetryRequest)
+      returns (stream IngestTelemetryResponse);
+
+  // Internal consumers can subscribe to filtered telemetry.
+  rpc SubscribeTelemetry(SubscribeTelemetryRequest)
+      returns (stream TelemetryEnvelope);
+}

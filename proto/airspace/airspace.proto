@@ -1,0 +1,190 @@
+syntax = "proto3";
+
+package drone.platform.airspace.v1;
+
+option go_package = "github.com/Yash-Rajoliya/drone-fleet-coordination-airspace-marketplace/proto/gen/go/airspace/v1;airspacev1";
+
+import "google/protobuf/field_mask.proto";
+import "google/protobuf/timestamp.proto";
+
+import "proto/common/errors.proto";
+import "proto/common/metadata.proto";
+import "proto/common/pagination.proto";
+
+enum AirspaceStatus {
+  AIRSPACE_STATUS_UNSPECIFIED = 0;
+  AIRSPACE_STATUS_OPEN = 1;
+  AIRSPACE_STATUS_RESTRICTED = 2;
+  AIRSPACE_STATUS_RESERVED = 3;
+  AIRSPACE_STATUS_CLOSED = 4;
+  AIRSPACE_STATUS_EMERGENCY = 5;
+}
+
+enum RestrictionType {
+  RESTRICTION_TYPE_UNSPECIFIED = 0;
+  TEMPORARY_RESTRICTION = 1;
+  PERMANENT_RESTRICTION = 2;
+  REGULATORY_RESTRICTION = 3;
+  WEATHER_RESTRICTION = 4;
+  EMERGENCY_RESTRICTION = 5;
+  GEO_FENCE = 6;
+}
+
+message AirspaceVolume {
+  string volume_id = 1;
+
+  string region_id = 2;
+
+  string name = 3;
+
+  double min_latitude = 4;
+  double min_longitude = 5;
+  double max_latitude = 6;
+  double max_longitude = 7;
+
+  double min_altitude_m = 8;
+  double max_altitude_m = 9;
+}
+
+message Airspace {
+  drone.platform.common.v1.ResourceMetadata metadata = 1;
+
+  string airspace_id = 2;
+  string region_id = 3;
+
+  string name = 4;
+  string description = 5;
+
+  AirspaceStatus status = 6;
+
+  AirspaceVolume volume = 7;
+
+  repeated AirspaceRestriction restrictions = 8;
+
+  int64 capacity = 9;
+  int64 active_reservations = 10;
+
+  google.protobuf.Timestamp effective_from = 11;
+  google.protobuf.Timestamp effective_until = 12;
+
+  string regulatory_authority = 13;
+
+  map<string, string> metadata_labels = 14;
+}
+
+message AirspaceRestriction {
+  string restriction_id = 1;
+
+  RestrictionType type = 2;
+
+  string reason = 3;
+
+  AirspaceVolume volume = 4;
+
+  double minimum_altitude_m = 5;
+  double maximum_altitude_m = 6;
+
+  google.protobuf.Timestamp effective_from = 7;
+  google.protobuf.Timestamp effective_until = 8;
+
+  bool blocks_autonomous_flight = 9;
+  bool blocks_human_flight = 10;
+}
+
+message CreateAirspaceRequest {
+  drone.platform.common.v1.RequestMetadata metadata = 1;
+
+  string region_id = 2;
+  string name = 3;
+  string description = 4;
+
+  AirspaceVolume volume = 5;
+
+  int64 capacity = 6;
+
+  string regulatory_authority = 7;
+
+  string request_idempotency_key = 8;
+}
+
+message CreateAirspaceResponse {
+  Airspace airspace = 1;
+  drone.platform.common.v1.IdempotencyMetadata idempotency = 2;
+}
+
+message GetAirspaceRequest {
+  drone.platform.common.v1.RequestMetadata metadata = 1;
+  string airspace_id = 2;
+}
+
+message GetAirspaceResponse {
+  Airspace airspace = 1;
+}
+
+message UpdateAirspaceRequest {
+  drone.platform.common.v1.RequestMetadata metadata = 1;
+
+  Airspace airspace = 2;
+
+  google.protobuf.FieldMask update_mask = 3;
+
+  string request_idempotency_key = 4;
+}
+
+message UpdateAirspaceResponse {
+  Airspace airspace = 1;
+}
+
+message ListAirspaceRequest {
+  drone.platform.common.v1.RequestMetadata metadata = 1;
+
+  drone.platform.common.v1.PageRequest page = 2;
+
+  string region_id = 3;
+  AirspaceStatus status = 4;
+}
+
+message ListAirspaceResponse {
+  repeated Airspace airspace = 1;
+  drone.platform.common.v1.PageResponse page = 2;
+}
+
+message GetAirspaceAvailabilityRequest {
+  drone.platform.common.v1.RequestMetadata metadata = 1;
+
+  string region_id = 2;
+
+  AirspaceVolume volume = 3;
+
+  google.protobuf.Timestamp start_at = 4;
+  google.protobuf.Timestamp end_at = 5;
+
+  int64 requested_capacity = 6;
+}
+
+message GetAirspaceAvailabilityResponse {
+  bool available = 1;
+
+  int64 available_capacity = 2;
+
+  repeated AirspaceRestriction blocking_restrictions = 3;
+
+  repeated string conflicting_reservation_ids = 4;
+}
+
+service AirspaceService {
+  rpc CreateAirspace(CreateAirspaceRequest)
+      returns (CreateAirspaceResponse);
+
+  rpc GetAirspace(GetAirspaceRequest)
+      returns (GetAirspaceResponse);
+
+  rpc UpdateAirspace(UpdateAirspaceRequest)
+      returns (UpdateAirspaceResponse);
+
+  rpc ListAirspace(ListAirspaceRequest)
+      returns (ListAirspaceResponse);
+
+  rpc GetAirspaceAvailability(GetAirspaceAvailabilityRequest)
+      returns (GetAirspaceAvailabilityResponse);
+}

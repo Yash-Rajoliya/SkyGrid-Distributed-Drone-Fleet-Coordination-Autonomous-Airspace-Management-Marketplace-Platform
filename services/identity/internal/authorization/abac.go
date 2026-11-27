@@ -21,9 +21,9 @@ type Resource struct {
 }
 
 type Environment struct {
-	RegionID       string
-	RequestTenant  string
-	Authenticated  bool
+	RegionID      string
+	RequestTenant string
+	Authenticated bool
 }
 
 type ABAC struct{}
@@ -37,11 +37,13 @@ func (a *ABAC) Evaluate(
 	resource Resource,
 	env Environment,
 ) error {
-	if strings.TrimSpace(subject.ID) == "" {
+	subjectID := strings.TrimSpace(subject.ID)
+	if subjectID == "" {
 		return errors.New("subject id is required")
 	}
 
-	if strings.TrimSpace(subject.TenantID) == "" {
+	subjectTenant := strings.TrimSpace(subject.TenantID)
+	if subjectTenant == "" {
 		return errors.New("subject tenant id is required")
 	}
 
@@ -49,26 +51,45 @@ func (a *ABAC) Evaluate(
 		return errors.New("subject is not authenticated")
 	}
 
-	if env.RequestTenant != "" &&
-		env.RequestTenant != subject.TenantID {
+	isPlatformAdmin := containsRole(subject.Roles, string(RolePlatformAdmin))
+	isRegulator := containsRole(subject.Roles, string(RoleRegulator))
+
+	requestTenant := strings.TrimSpace(env.RequestTenant)
+	if requestTenant != "" &&
+		requestTenant != subjectTenant &&
+		!isPlatformAdmin {
 		return errors.New("request tenant does not match subject tenant")
 	}
 
-	if resource.TenantID != "" &&
-		resource.TenantID != subject.TenantID &&
-		!containsRole(subject.Roles, string(RolePlatformAdmin)) {
+	resourceTenant := strings.TrimSpace(resource.TenantID)
+	if resourceTenant != "" &&
+		resourceTenant != subjectTenant &&
+		!isPlatformAdmin {
 		return fmt.Errorf(
 			"tenant boundary violation: subject=%s resource=%s",
-			subject.TenantID,
-			resource.TenantID,
+			subjectTenant,
+			resourceTenant,
 		)
 	}
 
-	if resource.RegionID != "" &&
-		env.RegionID != "" &&
-		resource.RegionID != env.RegionID &&
-		!containsRole(subject.Roles, string(RolePlatformAdmin)) &&
-		!containsRole(subject.Roles, string(RoleRegulator)) {
+	if requestTenant != "" &&
+		resourceTenant != "" &&
+		requestTenant != resourceTenant &&
+		!isPlatformAdmin {
+		return fmt.Errorf(
+			"request tenant mismatch with resource tenant: request=%s resource=%s",
+			requestTenant,
+			resourceTenant,
+		)
+	}
+
+	resourceRegion := strings.TrimSpace(resource.RegionID)
+	envRegion := strings.TrimSpace(env.RegionID)
+	if resourceRegion != "" &&
+		envRegion != "" &&
+		!strings.EqualFold(resourceRegion, envRegion) &&
+		!isPlatformAdmin &&
+		!isRegulator {
 		return errors.New("regional access boundary violation")
 	}
 
@@ -76,8 +97,9 @@ func (a *ABAC) Evaluate(
 }
 
 func containsRole(roles []string, expected string) bool {
+	expected = strings.TrimSpace(expected)
 	for _, role := range roles {
-		if strings.EqualFold(role, expected) {
+		if strings.EqualFold(strings.TrimSpace(role), expected) {
 			return true
 		}
 	}

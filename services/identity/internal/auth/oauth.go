@@ -16,7 +16,10 @@ import (
 var (
 	ErrInvalidOAuthState = errors.New("invalid oauth state")
 	ErrMissingCode       = errors.New("missing authorization code")
+	ErrExpiredToken      = errors.New("oauth token has expired")
 )
+
+const tokenExpirySkew = 30 * time.Second
 
 type OAuthConfig struct {
 	ClientID     string
@@ -44,9 +47,9 @@ func NewOAuthService(cfg OAuthConfig) *OAuthService {
 
 	return &OAuthService{
 		config: oauth2.Config{
-			ClientID:     cfg.ClientID,
+			ClientID:     strings.TrimSpace(cfg.ClientID),
 			ClientSecret: cfg.ClientSecret,
-			RedirectURL:  cfg.RedirectURL,
+			RedirectURL:  strings.TrimSpace(cfg.RedirectURL),
 			Scopes:       append([]string(nil), cfg.Scopes...),
 			Endpoint:     endpoint,
 		},
@@ -76,13 +79,13 @@ func (s *OAuthService) Exchange(
 		return nil, errors.New("context must not be nil")
 	}
 
-	token, err := s.config.Exchange(ctx, code)
+	token, err := s.config.Exchange(ctx, strings.TrimSpace(code))
 	if err != nil {
 		return nil, fmt.Errorf("oauth code exchange: %w", err)
 	}
 
-	if !token.Valid() {
-		return nil, errors.New("oauth provider returned invalid token")
+	if err := validateTokenExpiration(token, timeNow()); err != nil {
+		return nil, err
 	}
 
 	return token, nil
@@ -92,7 +95,8 @@ func (s *OAuthService) RefreshToken(
 	ctx context.Context,
 	refreshToken string,
 ) (*oauth2.Token, error) {
-	if strings.TrimSpace(refreshToken) == "" {
+	refreshToken = strings.TrimSpace(refreshToken)
+	if refreshToken == "" {
 		return nil, errors.New("refresh token is required")
 	}
 
@@ -102,7 +106,7 @@ func (s *OAuthService) RefreshToken(
 
 	token := &oauth2.Token{
 		RefreshToken: refreshToken,
-		Expiry:       time.Now().Add(-time.Minute),
+		Expiry:       timeNow().Add(-time.Minute),
 	}
 
 	source := s.config.TokenSource(ctx, token)
@@ -112,7 +116,31 @@ func (s *OAuthService) RefreshToken(
 		return nil, fmt.Errorf("refresh oauth token: %w", err)
 	}
 
+	if err := validateTokenExpiration(refreshed, timeNow()); err != nil {
+		return nil, err
+	}
+
 	return refreshed, nil
+}
+
+func validateTokenExpiration(token *oauth2.Token, now time.Time) error {
+	if token == nil || strings.TrimSpace(token.AccessToken) == "" {
+		return errors.New("oauth provider returned invalid token")
+	}
+
+	if token.Expiry.IsZero() {
+		return errors.New("oauth token missing expiration")
+	}
+
+	if !token.Expiry.After(now.Add(tokenExpirySkew)) {
+		return ErrExpiredToken
+	}
+
+	if !token.Valid() {
+		return ErrExpiredToken
+	}
+
+	return nil
 }
 
 func GenerateState() (string, error) {
@@ -129,6 +157,9 @@ func ValidateRedirectURL(
 	registered string,
 	callback string,
 ) error {
+	registered = strings.TrimSpace(registered)
+	callback = strings.TrimSpace(callback)
+
 	registeredURL, err := url.Parse(registered)
 	if err != nil {
 		return fmt.Errorf("parse registered redirect url: %w", err)
@@ -139,9 +170,15 @@ func ValidateRedirectURL(
 		return fmt.Errorf("parse callback redirect url: %w", err)
 	}
 
-	if registeredURL.Scheme != callbackURL.Scheme ||
-		registeredURL.Host != callbackURL.Host ||
-		registeredURL.Path != callbackURL.Path {
+	if registeredURL.Scheme == "" || registeredURL.Host == "" {
+		return ErrInvalidOAuthState
+	}
+
+	if !strings.EqualFold(registeredURL.Scheme, callbackURL.Scheme) ||
+		!strings.EqualFold(registeredURL.Host, callbackURL.Host) ||
+		registeredURL.Path != callbackURL.Path ||
+		callbackURL.RawQuery != "" ||
+		callbackURL.Fragment != "" {
 		return ErrInvalidOAuthState
 	}
 

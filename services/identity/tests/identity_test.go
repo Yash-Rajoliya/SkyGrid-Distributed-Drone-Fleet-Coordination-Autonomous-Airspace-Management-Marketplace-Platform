@@ -1,6 +1,7 @@
 package tests
 
 import (
+	"errors"
 	"testing"
 
 	"drone-fleet-platform/services/identity/internal/auth"
@@ -86,6 +87,36 @@ func TestMFARejectsInvalidCode(t *testing.T) {
 
 	if service.Validate(key.Secret(), "000000") {
 		t.Fatal("expected invalid MFA code to be rejected")
+	}
+}
+
+func TestMFARetryLockoutEdgeCases(t *testing.T) {
+	service := auth.NewMFAService("Drone Fleet Platform")
+
+	key, err := service.GenerateSecret("retry-user@example.invalid")
+	if err != nil {
+		t.Fatalf("generate MFA secret: %v", err)
+	}
+
+	for i := 0; i < 5; i++ {
+		ok, err := service.ValidateWithIdentity("retry-user", key.Secret(), "123456")
+		if ok || err == nil {
+			t.Fatalf("attempt %d: expected failure", i+1)
+		}
+	}
+
+	_, err = service.ValidateWithIdentity("retry-user", key.Secret(), "123456")
+	if !errors.Is(err, auth.ErrMFALockedOut) {
+		t.Fatalf("expected ErrMFALockedOut after repeated failures, got %v", err)
+	}
+}
+
+func TestValidateRedirectURLRejectsMismatch(t *testing.T) {
+	if err := auth.ValidateRedirectURL(
+		"https://app.example.com/callback",
+		"https://evil.example.com/callback",
+	); !errors.Is(err, auth.ErrInvalidOAuthState) {
+		t.Fatalf("expected ErrInvalidOAuthState for mismatched host, got %v", err)
 	}
 }
 

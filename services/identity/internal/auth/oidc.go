@@ -12,11 +12,14 @@ import (
 )
 
 var (
-	ErrInvalidToken     = errors.New("invalid oidc token")
-	ErrInvalidAudience  = errors.New("invalid token audience")
-	ErrInvalidIssuer    = errors.New("invalid token issuer")
-	ErrMissingSubject   = errors.New("missing token subject")
+	ErrInvalidToken    = errors.New("invalid oidc token")
+	ErrInvalidAudience = errors.New("invalid token audience")
+	ErrInvalidIssuer   = errors.New("invalid token issuer")
+	ErrMissingSubject  = errors.New("missing token subject")
+	ErrExpiredOIDCToken = errors.New("oidc token expired")
 )
+
+const maxAuthenticationAge = 24 * time.Hour
 
 type OIDCProvider struct {
 	issuer   string
@@ -53,7 +56,7 @@ func NewOIDCProvider(
 	result := &OIDCProvider{
 		issuer:   issuer,
 		audience: audience,
-		provider:  provider,
+		provider: provider,
 	}
 
 	result.ready.Store(true)
@@ -72,7 +75,7 @@ type Claims struct {
 	TenantID          string   `json:"tenant_id"`
 	Roles             []string `json:"roles"`
 	Scopes            []string `json:"scope"`
-	AuthenticationTime int64   `json:"auth_time"`
+	AuthenticationTime int64    `json:"auth_time"`
 }
 
 type OIDCValidator struct {
@@ -115,7 +118,6 @@ func (v *OIDCValidator) Validate(
 	}
 
 	rawToken = strings.TrimSpace(rawToken)
-
 	if rawToken == "" {
 		return nil, ErrInvalidToken
 	}
@@ -125,28 +127,38 @@ func (v *OIDCValidator) Validate(
 		return nil, fmt.Errorf("%w: %v", ErrInvalidToken, err)
 	}
 
-	var claims Claims
+	now := timeNow()
+	if idToken.Expiry.IsZero() || !idToken.Expiry.After(now) {
+		return nil, ErrExpiredOIDCToken
+	}
 
+	tokenIssuer := strings.TrimRight(strings.TrimSpace(idToken.Issuer), "/")
+	if tokenIssuer == "" || tokenIssuer != v.provider.issuer {
+		return nil, ErrInvalidIssuer
+	}
+
+	if len(idToken.Audience) == 0 || !hasAudience(idToken.Audience, v.provider.audience) {
+		return nil, ErrInvalidAudience
+	}
+
+	var claims Claims
 	if err := idToken.Claims(&claims); err != nil {
 		return nil, fmt.Errorf("decode oidc claims: %w", err)
 	}
 
-	if strings.TrimSpace(claims.Subject) == "" {
+	claims.Subject = strings.TrimSpace(claims.Subject)
+	claims.TenantID = strings.TrimSpace(claims.TenantID)
+
+	if claims.Subject == "" {
 		return nil, ErrMissingSubject
-	}
-
-	if idToken.Issuer != v.provider.issuer {
-		return nil, ErrInvalidIssuer
-	}
-
-	if !hasAudience(idToken.Audience, v.provider.audience) {
-		return nil, ErrInvalidAudience
 	}
 
 	if claims.AuthenticationTime > 0 {
 		authTime := time.Unix(claims.AuthenticationTime, 0)
-
-		if time.Since(authTime) > 24*time.Hour {
+		if authTime.After(now.Add(time.Minute)) {
+			return nil, errors.New("authentication time is in the future")
+		}
+		if now.Sub(authTime) > maxAuthenticationAge {
 			return nil, errors.New("authentication session is too old")
 		}
 	}
@@ -155,8 +167,13 @@ func (v *OIDCValidator) Validate(
 }
 
 func hasAudience(audiences []string, expected string) bool {
+	expected = strings.TrimSpace(expected)
+	if expected == "" {
+		return false
+	}
+
 	for _, audience := range audiences {
-		if audience == expected {
+		if strings.TrimSpace(audience) == expected {
 			return true
 		}
 	}

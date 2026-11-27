@@ -96,8 +96,8 @@ func (r *RBAC) Authorize(
 		return errors.New("rbac is nil")
 	}
 
-	resource = strings.TrimSpace(resource)
-	action = strings.TrimSpace(action)
+	resource = strings.ToLower(strings.TrimSpace(resource))
+	action = strings.ToLower(strings.TrimSpace(action))
 
 	if resource == "" || action == "" {
 		return errors.New("resource and action are required")
@@ -106,7 +106,7 @@ func (r *RBAC) Authorize(
 	required := resource + ":" + action
 
 	for _, rawRole := range roles {
-		role := Role(strings.TrimSpace(rawRole))
+		role := Role(strings.ToLower(strings.TrimSpace(rawRole)))
 
 		perms, exists := r.rolePermissions[role]
 		if !exists {
@@ -129,7 +129,7 @@ func permissions(values ...string) map[string]struct{} {
 	result := make(map[string]struct{}, len(values))
 
 	for _, value := range values {
-		result[value] = struct{}{}
+		result[strings.ToLower(strings.TrimSpace(value))] = struct{}{}
 	}
 
 	return result

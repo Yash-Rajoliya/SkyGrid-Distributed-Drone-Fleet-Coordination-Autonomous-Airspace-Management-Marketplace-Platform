@@ -19,6 +19,11 @@ func RequestID(next http.Handler) http.Handler {
 		w http.ResponseWriter,
 		r *http.Request,
 	) {
+		if err := r.Context().Err(); err != nil {
+			writeContextError(w, err)
+			return
+		}
+
 		requestID := r.Header.Get("X-Request-ID")
 
 		if !isSafeID(requestID) {
@@ -30,6 +35,9 @@ func RequestID(next http.Handler) http.Handler {
 		if !isSafeID(correlationID) {
 			correlationID = requestID
 		}
+
+		r.Header.Set("X-Request-ID", requestID)
+		r.Header.Set("X-Correlation-ID", correlationID)
 
 		w.Header().Set("X-Request-ID", requestID)
 		w.Header().Set("X-Correlation-ID", correlationID)

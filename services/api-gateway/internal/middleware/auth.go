@@ -24,6 +24,20 @@ type Authenticator interface {
 
 type authContextKey struct{}
 
+// Chain composes middlewares in execution order from first to last.
+// Recommended gateway order: RequestID -> RateLimit -> Auth -> Tenant -> AuditLogger.
+func Chain(
+	h http.Handler,
+	middlewares ...func(http.Handler) http.Handler,
+) http.Handler {
+	for i := len(middlewares) - 1; i >= 0; i-- {
+		if middlewares[i] != nil {
+			h = middlewares[i](h)
+		}
+	}
+	return h
+}
+
 func Auth(
 	authenticator Authenticator,
 ) func(http.Handler) http.Handler {
@@ -32,8 +46,22 @@ func Auth(
 			w http.ResponseWriter,
 			r *http.Request,
 		) {
+			if err := r.Context().Err(); err != nil {
+				writeContextError(w, err)
+				return
+			}
+
 			if isPublicPath(r.URL.Path) {
 				next.ServeHTTP(w, r)
+				return
+			}
+
+			if authenticator == nil {
+				writeJSONError(
+					w,
+					http.StatusInternalServerError,
+					"authenticator not configured",
+				)
 				return
 			}
 
@@ -52,7 +80,8 @@ func Auth(
 
 			const prefix = "Bearer "
 
-			if !strings.HasPrefix(header, prefix) {
+			if len(header) < len(prefix) ||
+				!strings.EqualFold(header[:len(prefix)], prefix) {
 				writeJSONError(
 					w,
 					http.StatusUnauthorized,
@@ -61,9 +90,7 @@ func Auth(
 				return
 			}
 
-			rawToken := strings.TrimSpace(
-				strings.TrimPrefix(header, prefix),
-			)
+			rawToken := strings.TrimSpace(header[len(prefix):])
 
 			if rawToken == "" {
 				writeJSONError(
@@ -79,6 +106,10 @@ func Auth(
 				rawToken,
 			)
 			if err != nil {
+				if ctxErr := r.Context().Err(); ctxErr != nil {
+					writeContextError(w, ctxErr)
+					return
+				}
 				writeJSONError(
 					w,
 					http.StatusUnauthorized,
@@ -87,7 +118,8 @@ func Auth(
 				return
 			}
 
-			if strings.TrimSpace(claims.Subject) == "" ||
+			if claims == nil ||
+				strings.TrimSpace(claims.Subject) == "" ||
 				strings.TrimSpace(claims.TenantID) == "" {
 				writeJSONError(
 					w,
@@ -97,10 +129,17 @@ func Auth(
 				return
 			}
 
+			normalizedClaims := &Claims{
+				Subject:  strings.TrimSpace(claims.Subject),
+				TenantID: strings.TrimSpace(claims.TenantID),
+				Roles:    claims.Roles,
+				Scopes:   claims.Scopes,
+			}
+
 			ctx := context.WithValue(
 				r.Context(),
 				authContextKey{},
-				claims,
+				normalizedClaims,
 			)
 
 			next.ServeHTTP(w, r.WithContext(ctx))
@@ -112,7 +151,7 @@ func ClaimsFromContext(
 	ctx context.Context,
 ) (*Claims, bool) {
 	claims, ok := ctx.Value(authContextKey{}).(*Claims)
-	return claims, ok
+	return claims, ok && claims != nil
 }
 
 func isPublicPath(path string) bool {
@@ -122,6 +161,14 @@ func isPublicPath(path string) bool {
 	default:
 		return false
 	}
+}
+
+func writeContextError(w http.ResponseWriter, err error) {
+	if errors.Is(err, context.DeadlineExceeded) {
+		writeJSONError(w, http.StatusGatewayTimeout, "request deadline exceeded")
+		return
+	}
+	writeJSONError(w, 499, "client closed request")
 }
 
 func writeJSONError(
@@ -138,5 +185,3 @@ func writeJSONError(
 		},
 	)
 }
-
-var _ = errors.New

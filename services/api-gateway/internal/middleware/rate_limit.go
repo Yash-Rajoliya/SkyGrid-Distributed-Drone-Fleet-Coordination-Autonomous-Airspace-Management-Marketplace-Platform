@@ -1,8 +1,10 @@
 package middleware
 
 import (
+	"net"
 	"net/http"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 )
@@ -41,6 +43,10 @@ func NewRateLimiter(
 }
 
 func (l *RateLimiter) Allow(key string) bool {
+	if strings.TrimSpace(key) == "" {
+		key = "fallback:unknown"
+	}
+
 	now := time.Now()
 
 	l.mu.Lock()
@@ -85,6 +91,16 @@ func RateLimit(
 		w http.ResponseWriter,
 		r *http.Request,
 	) {
+		if err := r.Context().Err(); err != nil {
+			writeContextError(w, err)
+			return
+		}
+
+		if limiter == nil {
+			next.ServeHTTP(w, r)
+			return
+		}
+
 		key := rateLimitKey(r)
 
 		if !limiter.Allow(key) {
@@ -107,11 +123,46 @@ func RateLimit(
 }
 
 func rateLimitKey(r *http.Request) string {
+	clientIP := extractClientIP(r)
+
 	if claims, ok := ClaimsFromContext(r.Context()); ok &&
 		claims != nil {
-		return "tenant:" + claims.TenantID +
-			":subject:" + claims.Subject
+		tenant := strings.TrimSpace(claims.TenantID)
+		subject := strings.TrimSpace(claims.Subject)
+		if tenant != "" && subject != "" {
+			return "tenant:" + tenant + ":subject:" + subject
+		}
 	}
 
-	return "anonymous:" + r.RemoteAddr
+	if tenantHeader := strings.TrimSpace(r.Header.Get("X-Tenant-ID")); tenantHeader != "" {
+		return "unauth_tenant:" + tenantHeader + ":ip:" + clientIP
+	}
+
+	return "anonymous:ip:" + clientIP
+}
+
+func extractClientIP(r *http.Request) string {
+	if xff := strings.TrimSpace(r.Header.Get("X-Forwarded-For")); xff != "" {
+		parts := strings.Split(xff, ",")
+		candidate := strings.TrimSpace(parts[0])
+		if ip := net.ParseIP(candidate); ip != nil {
+			return ip.String()
+		}
+	}
+
+	if xrip := strings.TrimSpace(r.Header.Get("X-Real-IP")); xrip != "" {
+		if ip := net.ParseIP(xrip); ip != nil {
+			return ip.String()
+		}
+	}
+
+	host, _, err := net.SplitHostPort(strings.TrimSpace(r.RemoteAddr))
+	if err == nil && host != "" {
+		if ip := net.ParseIP(host); ip != nil {
+			return ip.String()
+		}
+		return host
+	}
+
+	return strings.TrimSpace(r.RemoteAddr)
 }

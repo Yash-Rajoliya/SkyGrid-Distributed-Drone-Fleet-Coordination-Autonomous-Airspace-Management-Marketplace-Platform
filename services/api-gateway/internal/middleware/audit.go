@@ -47,6 +47,11 @@ func (a *AuditLogger) Middleware(
 		}
 
 		tenantID, _ := TenantIDFromContext(r.Context())
+		if tenantID == "" {
+			if claims, ok := ClaimsFromContext(r.Context()); ok && claims != nil {
+				tenantID = claims.TenantID
+			}
+		}
 
 		subject := ""
 
@@ -54,6 +59,14 @@ func (a *AuditLogger) Middleware(
 			r.Context(),
 		); ok && claims != nil {
 			subject = claims.Subject
+		}
+
+		outcome := "success"
+		if recorder.status >= http.StatusBadRequest {
+			outcome = "error"
+		}
+		if err := r.Context().Err(); err != nil {
+			outcome = "cancelled_or_timed_out"
 		}
 
 		a.logger.Info(
@@ -65,6 +78,7 @@ func (a *AuditLogger) Middleware(
 			"method", r.Method,
 			"path", r.URL.Path,
 			"status", recorder.status,
+			"outcome", outcome,
 			"duration_ms", time.Since(start).Milliseconds(),
 		)
 	})

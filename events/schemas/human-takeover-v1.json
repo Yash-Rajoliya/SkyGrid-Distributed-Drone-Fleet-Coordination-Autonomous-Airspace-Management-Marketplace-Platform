@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.drone-platform.io/events/human-takeover-v1.json",
+  "title": "Human Takeover Event",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["eventId", "eventType", "eventVersion", "occurredAt", "producer", "tenantId", "regionId", "correlationId", "partitionKey", "sequence", "data"],
+  "properties": {
+    "eventId": { "type": "string", "minLength": 1 },
+    "eventType": { "const": "human.takeover" },
+    "eventVersion": { "const": 1 },
+    "occurredAt": { "type": "string", "format": "date-time" },
+    "producer": { "const": "human-intervention-service" },
+    "tenantId": { "type": "string", "minLength": 1 },
+    "regionId": { "type": "string", "minLength": 1 },
+    "correlationId": { "type": "string", "minLength": 1 },
+    "causationId": { "type": "string" },
+    "traceId": { "type": "string" },
+    "partitionKey": { "type": "string", "minLength": 1 },
+    "sequence": { "type": "integer", "minimum": 0 },
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["takeoverId", "missionId", "droneId", "operatorId", "takeoverType", "takenOverAt"],
+      "properties": {
+        "takeoverId": { "type": "string", "minLength": 1 },
+        "missionId": { "type": "string", "minLength": 1 },
+        "droneId": { "type": "string", "minLength": 1 },
+        "operatorId": { "type": "string", "minLength": 1 },
+        "takeoverType": { "type": "string", "enum": ["MANUAL", "EMERGENCY", "SUPERVISORY"] },
+        "reason": { "type": "string" },
+        "takenOverAt": { "type": "string", "format": "date-time" },
+        "autonomySuspended": { "type": "boolean" },
+        "authorizationId": { "type": "string" }
+      }
+    }
+  }
+}

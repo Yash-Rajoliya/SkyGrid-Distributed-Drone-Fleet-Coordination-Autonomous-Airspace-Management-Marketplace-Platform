@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.drone-platform.io/events/conflict-resolved-v1.json",
+  "title": "Conflict Resolved Event",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["eventId", "eventType", "eventVersion", "occurredAt", "producer", "tenantId", "regionId", "correlationId", "partitionKey", "sequence", "data"],
+  "properties": {
+    "eventId": { "type": "string", "minLength": 1 },
+    "eventType": { "const": "conflict.resolved" },
+    "eventVersion": { "const": 1 },
+    "occurredAt": { "type": "string", "format": "date-time" },
+    "producer": { "const": "conflict-engine" },
+    "tenantId": { "type": "string", "minLength": 1 },
+    "regionId": { "type": "string", "minLength": 1 },
+    "correlationId": { "type": "string", "minLength": 1 },
+    "causationId": { "type": "string" },
+    "traceId": { "type": "string" },
+    "partitionKey": { "type": "string", "minLength": 1 },
+    "sequence": { "type": "integer", "minimum": 0 },
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["conflictId", "resolvedAt", "resolutionType"],
+      "properties": {
+        "conflictId": { "type": "string", "minLength": 1 },
+        "resolvedAt": { "type": "string", "format": "date-time" },
+        "resolutionType": {
+          "type": "string",
+          "enum": ["ROUTE_CHANGE", "ALTITUDE_CHANGE", "SPEED_CHANGE", "MISSION_REASSIGNMENT", "HOLD", "EMERGENCY_ACTION", "NO_ACTION"]
+        },
+        "resolvedBy": { "type": "string" },
+        "affectedMissionIds": {
+          "type": "array",
+          "items": { "type": "string" },
+          "uniqueItems": true
+        },
+        "safetyValidated": { "type": "boolean" }
+      }
+    }
+  }
+}

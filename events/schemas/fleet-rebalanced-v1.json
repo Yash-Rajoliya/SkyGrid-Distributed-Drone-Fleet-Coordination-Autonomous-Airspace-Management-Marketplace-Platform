@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.drone-platform.io/events/fleet-rebalanced-v1.json",
+  "title": "Fleet Rebalanced Event",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["eventId", "eventType", "eventVersion", "occurredAt", "producer", "tenantId", "regionId", "correlationId", "partitionKey", "sequence", "data"],
+  "properties": {
+    "eventId": { "type": "string", "minLength": 1 },
+    "eventType": { "const": "fleet.rebalanced" },
+    "eventVersion": { "const": 1 },
+    "occurredAt": { "type": "string", "format": "date-time" },
+    "producer": { "const": "fleet-optimizer" },
+    "tenantId": { "type": "string", "minLength": 1 },
+    "regionId": { "type": "string", "minLength": 1 },
+    "correlationId": { "type": "string", "minLength": 1 },
+    "causationId": { "type": "string" },
+    "traceId": { "type": "string" },
+    "partitionKey": { "type": "string", "minLength": 1 },
+    "sequence": { "type": "integer", "minimum": 0 },
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rebalanceId", "fleetId", "rebalancedAt", "assignments"],
+      "properties": {
+        "rebalanceId": { "type": "string", "minLength": 1 },
+        "fleetId": { "type": "string", "minLength": 1 },
+        "rebalancedAt": { "type": "string", "format": "date-time" },
+        "trigger": { "type": "string" },
+        "assignments": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["droneId", "missionId"],
+            "properties": {
+              "droneId": { "type": "string", "minLength": 1 },
+              "missionId": { "type": "string", "minLength": 1 },
+              "previousDroneId": { "type": "string" },
+              "reason": { "type": "string" }
+            }
+          }
+        },
+        "optimizationVersion": { "type": "string" }
+      }
+    }
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.drone-platform.io/events/autonomy-decision-v1.json",
+  "title": "Autonomy Decision Event",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["eventId", "eventType", "eventVersion", "occurredAt", "producer", "tenantId", "regionId", "correlationId", "partitionKey", "sequence", "data"],
+  "properties": {
+    "eventId": { "type": "string", "minLength": 1 },
+    "eventType": { "const": "autonomy.decision" },
+    "eventVersion": { "const": 1 },
+    "occurredAt": { "type": "string", "format": "date-time" },
+    "producer": { "const": "autonomy-engine" },
+    "tenantId": { "type": "string", "minLength": 1 },
+    "regionId": { "type": "string", "minLength": 1 },
+    "correlationId": { "type": "string", "minLength": 1 },
+    "causationId": { "type": "string" },
+    "traceId": { "type": "string" },
+    "partitionKey": { "type": "string", "minLength": 1 },
+    "sequence": { "type": "integer", "minimum": 0 },
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["decisionId", "missionId", "droneId", "decisionType", "status", "decidedAt"],
+      "properties": {
+        "decisionId": { "type": "string", "minLength": 1 },
+        "missionId": { "type": "string", "minLength": 1 },
+        "droneId": { "type": "string", "minLength": 1 },
+        "decisionType": {
+          "type": "string",
+          "enum": ["CONTINUE", "REROUTE", "CHANGE_SPEED", "CHANGE_ALTITUDE", "HOLD", "RETURN_TO_HOME", "LAND", "ESCALATE", "REASSIGN"]
+        },
+        "status": { "type": "string", "enum": ["PROPOSED", "POLICY_APPROVED", "SAFETY_APPROVED", "AUTHORIZED", "REJECTED", "EXECUTED"] },
+        "decidedAt": { "type": "string", "format": "date-time" },
+        "modelId": { "type": "string" },
+        "modelVersion": { "type": "string" },
+        "policyVersion": { "type": "string" },
+        "safetyEvaluationId": { "type": "string" },
+        "authorizationId": { "type": "string" },
+        "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+        "reason": { "type": "string" }
+      }
+    }
+  }
+}

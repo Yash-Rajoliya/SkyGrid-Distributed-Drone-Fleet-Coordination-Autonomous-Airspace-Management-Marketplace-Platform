@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.drone-platform.io/events/safety-violation-v1.json",
+  "title": "Safety Violation Event",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["eventId", "eventType", "eventVersion", "occurredAt", "producer", "tenantId", "regionId", "correlationId", "partitionKey", "sequence", "data"],
+  "properties": {
+    "eventId": { "type": "string", "minLength": 1 },
+    "eventType": { "const": "safety.violation" },
+    "eventVersion": { "const": 1 },
+    "occurredAt": { "type": "string", "format": "date-time" },
+    "producer": { "const": "safety-engine" },
+    "tenantId": { "type": "string", "minLength": 1 },
+    "regionId": { "type": "string", "minLength": 1 },
+    "correlationId": { "type": "string", "minLength": 1 },
+    "causationId": { "type": "string" },
+    "traceId": { "type": "string" },
+    "partitionKey": { "type": "string", "minLength": 1 },
+    "sequence": { "type": "integer", "minimum": 0 },
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["violationId", "violationType", "severity", "detectedAt", "reason"],
+      "properties": {
+        "violationId": { "type": "string", "minLength": 1 },
+        "missionId": { "type": "string" },
+        "droneId": { "type": "string" },
+        "violationType": {
+          "type": "string",
+          "enum": ["GEOFENCE", "ALTITUDE", "SEPARATION", "AIRSPACE", "BATTERY", "WEATHER", "COMMAND", "AUTHORIZATION", "POLICY"]
+        },
+        "severity": { "type": "string", "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL"] },
+        "detectedAt": { "type": "string", "format": "date-time" },
+        "reason": { "type": "string", "minLength": 1 },
+        "policyVersion": { "type": "string" },
+        "requiredAction": { "type": "string" },
+        "humanInterventionRequired": { "type": "boolean" }
+      }
+    }
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.drone-platform.io/events/emergency-created-v1.json",
+  "title": "Emergency Created Event",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["eventId", "eventType", "eventVersion", "occurredAt", "producer", "tenantId", "regionId", "correlationId", "partitionKey", "sequence", "data"],
+  "properties": {
+    "eventId": { "type": "string", "minLength": 1 },
+    "eventType": { "const": "emergency.created" },
+    "eventVersion": { "const": 1 },
+    "occurredAt": { "type": "string", "format": "date-time" },
+    "producer": { "const": "safety-engine" },
+    "tenantId": { "type": "string", "minLength": 1 },
+    "regionId": { "type": "string", "minLength": 1 },
+    "correlationId": { "type": "string", "minLength": 1 },
+    "causationId": { "type": "string" },
+    "traceId": { "type": "string" },
+    "partitionKey": { "type": "string", "minLength": 1 },
+    "sequence": { "type": "integer", "minimum": 0 },
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["emergencyId", "severity", "createdAt", "reason"],
+      "properties": {
+        "emergencyId": { "type": "string", "minLength": 1 },
+        "missionId": { "type": "string" },
+        "droneId": { "type": "string" },
+        "fleetId": { "type": "string" },
+        "severity": { "type": "string", "enum": ["HIGH", "CRITICAL"] },
+        "emergencyType": {
+          "type": "string",
+          "enum": ["COLLISION_RISK", "GEOFENCE_BREACH", "COMMUNICATION_LOSS", "LOW_BATTERY", "SYSTEM_FAILURE", "WEATHER", "COMMAND_FAILURE", "UNKNOWN"]
+        },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "reason": { "type": "string", "minLength": 1 },
+        "requiredAction": { "type": "string" },
+        "humanInterventionRequired": { "type": "boolean" }
+      }
+    }
+  }
+}

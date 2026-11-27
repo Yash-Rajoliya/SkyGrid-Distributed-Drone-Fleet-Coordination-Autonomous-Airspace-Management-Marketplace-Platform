@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.drone-platform.io/events/safety-shutdown-v1.json",
+  "title": "Safety Shutdown Event",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["eventId", "eventType", "eventVersion", "occurredAt", "producer", "tenantId", "regionId", "correlationId", "partitionKey", "sequence", "data"],
+  "properties": {
+    "eventId": { "type": "string", "minLength": 1 },
+    "eventType": { "const": "safety.shutdown" },
+    "eventVersion": { "const": 1 },
+    "occurredAt": { "type": "string", "format": "date-time" },
+    "producer": { "const": "safety-engine" },
+    "tenantId": { "type": "string", "minLength": 1 },
+    "regionId": { "type": "string", "minLength": 1 },
+    "correlationId": { "type": "string", "minLength": 1 },
+    "causationId": { "type": "string" },
+    "traceId": { "type": "string" },
+    "partitionKey": { "type": "string", "minLength": 1 },
+    "sequence": { "type": "integer", "minimum": 0 },
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["shutdownId", "droneId", "shutdownType", "initiatedAt", "reason"],
+      "properties": {
+        "shutdownId": { "type": "string", "minLength": 1 },
+        "droneId": { "type": "string", "minLength": 1 },
+        "missionId": { "type": "string" },
+        "fleetId": { "type": "string" },
+        "shutdownType": {
+          "type": "string",
+          "enum": ["EMERGENCY_LAND", "RETURN_TO_HOME", "COMMAND_LOCK", "AUTONOMY_DISABLE", "FLIGHT_DISABLE"]
+        },
+        "initiatedAt": { "type": "string", "format": "date-time" },
+        "reason": { "type": "string", "minLength": 1 },
+        "safetyEvaluationId": { "type": "string" },
+        "authorizationId": { "type": "string" },
+        "requiresHumanClearance": { "type": "boolean" }
+      }
+    }
+  }
+}

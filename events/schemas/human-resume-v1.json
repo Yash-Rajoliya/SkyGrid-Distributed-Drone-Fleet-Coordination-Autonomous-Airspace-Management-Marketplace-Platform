@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.drone-platform.io/events/human-resume-v1.json",
+  "title": "Human Resume Event",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["eventId", "eventType", "eventVersion", "occurredAt", "producer", "tenantId", "regionId", "correlationId", "partitionKey", "sequence", "data"],
+  "properties": {
+    "eventId": { "type": "string", "minLength": 1 },
+    "eventType": { "const": "human.resume" },
+    "eventVersion": { "const": 1 },
+    "occurredAt": { "type": "string", "format": "date-time" },
+    "producer": { "const": "human-intervention-service" },
+    "tenantId": { "type": "string", "minLength": 1 },
+    "regionId": { "type": "string", "minLength": 1 },
+    "correlationId": { "type": "string", "minLength": 1 },
+    "causationId": { "type": "string" },
+    "traceId": { "type": "string" },
+    "partitionKey": { "type": "string", "minLength": 1 },
+    "sequence": { "type": "integer", "minimum": 0 },
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["takeoverId", "missionId", "droneId", "operatorId", "resumedAt"],
+      "properties": {
+        "takeoverId": { "type": "string", "minLength": 1 },
+        "missionId": { "type": "string", "minLength": 1 },
+        "droneId": { "type": "string", "minLength": 1 },
+        "operatorId": { "type": "string", "minLength": 1 },
+        "resumedAt": { "type": "string", "format": "date-time" },
+        "targetMode": { "type": "string", "enum": ["HUMAN_CONTROLLED", "SEMI_AUTONOMOUS", "FULLY_AUTONOMOUS"] },
+        "authorizationId": { "type": "string" },
+        "safetyEvaluationId": { "type": "string" }
+      }
+    }
+  }
+}

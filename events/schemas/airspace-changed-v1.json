@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.drone-platform.io/events/airspace-changed-v1.json",
+  "title": "Airspace Changed Event",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["eventId", "eventType", "eventVersion", "occurredAt", "producer", "tenantId", "regionId", "correlationId", "partitionKey", "sequence", "data"],
+  "properties": {
+    "eventId": { "type": "string", "minLength": 1 },
+    "eventType": { "const": "airspace.changed" },
+    "eventVersion": { "const": 1 },
+    "occurredAt": { "type": "string", "format": "date-time" },
+    "producer": { "const": "airspace-service" },
+    "tenantId": { "type": "string", "minLength": 1 },
+    "regionId": { "type": "string", "minLength": 1 },
+    "correlationId": { "type": "string", "minLength": 1 },
+    "causationId": { "type": "string" },
+    "traceId": { "type": "string" },
+    "partitionKey": { "type": "string", "minLength": 1 },
+    "sequence": { "type": "integer", "minimum": 0 },
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["airspaceId", "changeType", "effectiveAt"],
+      "properties": {
+        "airspaceId": { "type": "string", "minLength": 1 },
+        "changeType": { "type": "string", "enum": ["CREATED", "UPDATED", "ACTIVATED", "DEACTIVATED", "RESTRICTED"] },
+        "effectiveAt": { "type": "string", "format": "date-time" },
+        "effectiveUntil": { "type": "string", "format": "date-time" },
+        "restrictionType": { "type": "string" },
+        "reason": { "type": "string" }
+      }
+    }
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.drone-platform.io/events/conflict-detected-v1.json",
+  "title": "Conflict Detected Event",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["eventId", "eventType", "eventVersion", "occurredAt", "producer", "tenantId", "regionId", "correlationId", "partitionKey", "sequence", "data"],
+  "properties": {
+    "eventId": { "type": "string", "minLength": 1 },
+    "eventType": { "const": "conflict.detected" },
+    "eventVersion": { "const": 1 },
+    "occurredAt": { "type": "string", "format": "date-time" },
+    "producer": { "const": "conflict-engine" },
+    "tenantId": { "type": "string", "minLength": 1 },
+    "regionId": { "type": "string", "minLength": 1 },
+    "correlationId": { "type": "string", "minLength": 1 },
+    "causationId": { "type": "string" },
+    "traceId": { "type": "string" },
+    "partitionKey": { "type": "string", "minLength": 1 },
+    "sequence": { "type": "integer", "minimum": 0 },
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["conflictId", "conflictType", "detectedAt", "severity", "participants"],
+      "properties": {
+        "conflictId": { "type": "string", "minLength": 1 },
+        "conflictType": {
+          "type": "string",
+          "enum": ["AIRSPACE", "TRAJECTORY", "ALTITUDE", "GEOFENCE", "WEATHER", "RESOURCE"]
+        },
+        "detectedAt": { "type": "string", "format": "date-time" },
+        "severity": { "type": "string", "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL"] },
+        "participants": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["droneId"],
+            "properties": {
+              "droneId": { "type": "string", "minLength": 1 },
+              "missionId": { "type": "string" },
+              "distanceMeters": { "type": "number", "minimum": 0 }
+            }
+          }
+        },
+        "requiredAction": { "type": "string" }
+      }
+    }
+  }
+}

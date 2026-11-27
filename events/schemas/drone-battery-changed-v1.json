@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.drone-platform.io/events/drone-battery-changed-v1.json",
+  "title": "Drone Battery Changed Event",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "eventId",
+    "eventType",
+    "eventVersion",
+    "occurredAt",
+    "producer",
+    "tenantId",
+    "regionId",
+    "correlationId",
+    "partitionKey",
+    "sequence",
+    "data"
+  ],
+  "properties": {
+    "eventId": { "type": "string", "minLength": 1 },
+    "eventType": { "const": "drone.battery.changed" },
+    "eventVersion": { "const": 1 },
+    "occurredAt": { "type": "string", "format": "date-time" },
+    "producer": { "const": "telemetry-processor" },
+    "tenantId": { "type": "string", "minLength": 1 },
+    "regionId": { "type": "string", "minLength": 1 },
+    "correlationId": { "type": "string", "minLength": 1 },
+    "causationId": { "type": "string" },
+    "traceId": { "type": "string" },
+    "partitionKey": { "type": "string", "minLength": 1 },
+    "sequence": { "type": "integer", "minimum": 0 },
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["droneId", "batteryPercent", "batteryState", "observedAt"],
+      "properties": {
+        "droneId": { "type": "string", "minLength": 1 },
+        "batteryPercent": { "type": "number", "minimum": 0, "maximum": 100 },
+        "batteryState": {
+          "type": "string",
+          "enum": ["NORMAL", "LOW", "CRITICAL", "CHARGING", "FULL", "UNKNOWN"]
+        },
+        "voltage": { "type": "number", "minimum": 0 },
+        "current": { "type": "number" },
+        "temperatureCelsius": { "type": "number" },
+        "estimatedRemainingSeconds": { "type": "integer", "minimum": 0 },
+        "observedAt": { "type": "string", "format": "date-time" }
+      }
+    }
+  }
+}

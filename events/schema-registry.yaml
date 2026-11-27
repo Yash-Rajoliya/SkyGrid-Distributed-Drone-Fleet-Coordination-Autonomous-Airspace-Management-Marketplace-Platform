@@ -1,0 +1,263 @@
+
+---
+
+## `events/schema-registry.yaml`
+
+```yaml
+version: "1.0"
+
+registry:
+  name: drone-fleet-event-schema-registry
+  description: >
+    Versioned event contracts for the Drone Fleet Coordination &
+    Airspace Marketplace platform.
+  format: json-schema
+  draft: "https://json-schema.org/draft/2020-12/schema"
+  compatibility: backward
+  defaultRetentionPolicy: governed
+  defaultDeliverySemantics: at-least-once
+
+eventEnvelope:
+  required:
+    - eventId
+    - eventType
+    - eventVersion
+    - occurredAt
+    - producer
+    - tenantId
+    - regionId
+    - correlationId
+    - partitionKey
+    - sequence
+    - data
+
+  identity:
+    primary: eventId
+    deduplication: tenantId:eventId
+
+events:
+
+  - name: drone.state.changed
+    version: 1
+    schema: schemas/drone-state-changed-v1.json
+    domain: drone
+    producer: fleet-service
+    partitionKey: droneId
+    compatibility: backward
+    status: active
+
+  - name: drone.health.changed
+    version: 1
+    schema: schemas/drone-health-changed-v1.json
+    domain: drone
+    producer: telemetry-processor
+    partitionKey: droneId
+    compatibility: backward
+    status: active
+
+  - name: drone.battery.changed
+    version: 1
+    schema: schemas/drone-battery-changed-v1.json
+    domain: drone
+    producer: telemetry-processor
+    partitionKey: droneId
+    compatibility: backward
+    status: active
+
+  - name: mission.created
+    version: 1
+    schema: schemas/mission-created-v1.json
+    domain: mission
+    producer: mission-service
+    partitionKey: missionId
+    compatibility: backward
+    status: active
+
+  - name: mission.assigned
+    version: 1
+    schema: schemas/mission-assigned-v1.json
+    domain: mission
+    producer: mission-orchestrator
+    partitionKey: missionId
+    compatibility: backward
+    status: active
+
+  - name: mission.started
+    version: 1
+    schema: schemas/mission-started-v1.json
+    domain: mission
+    producer: mission-orchestrator
+    partitionKey: missionId
+    compatibility: backward
+    status: active
+
+  - name: mission.paused
+    version: 1
+    schema: schemas/mission-paused-v1.json
+    domain: mission
+    producer: mission-orchestrator
+    partitionKey: missionId
+    compatibility: backward
+    status: active
+
+  - name: mission.completed
+    version: 1
+    schema: schemas/mission-completed-v1.json
+    domain: mission
+    producer: mission-orchestrator
+    partitionKey: missionId
+    compatibility: backward
+    status: active
+
+  - name: mission.failed
+    version: 1
+    schema: schemas/mission-failed-v1.json
+    domain: mission
+    producer: mission-orchestrator
+    partitionKey: missionId
+    compatibility: backward
+    status: active
+
+  - name: airspace.changed
+    version: 1
+    schema: schemas/airspace-changed-v1.json
+    domain: airspace
+    producer: airspace-service
+    partitionKey: regionId
+    compatibility: backward
+    status: active
+
+  - name: reservation.created
+    version: 1
+    schema: schemas/reservation-created-v1.json
+    domain: airspace
+    producer: airspace-service
+    partitionKey: reservationId
+    compatibility: backward
+    status: active
+
+  - name: route.generated
+    version: 1
+    schema: schemas/route-generated-v1.json
+    domain: routing
+    producer: planning-engine
+    partitionKey: missionId
+    compatibility: backward
+    status: active
+
+  - name: route.validated
+    version: 1
+    schema: schemas/route-validated-v1.json
+    domain: routing
+    producer: safety-engine
+    partitionKey: missionId
+    compatibility: backward
+    status: active
+
+  - name: route.rejected
+    version: 1
+    schema: schemas/route-rejected-v1.json
+    domain: routing
+    producer: safety-engine
+    partitionKey: missionId
+    compatibility: backward
+    status: active
+
+  - name: conflict.detected
+    version: 1
+    schema: schemas/conflict-detected-v1.json
+    domain: conflict
+    producer: conflict-engine
+    partitionKey: conflictId
+    compatibility: backward
+    status: active
+
+  - name: conflict.resolved
+    version: 1
+    schema: schemas/conflict-resolved-v1.json
+    domain: conflict
+    producer: conflict-engine
+    partitionKey: conflictId
+    compatibility: backward
+    status: active
+
+  - name: weather.changed
+    version: 1
+    schema: schemas/weather-changed-v1.json
+    domain: weather
+    producer: weather-adapter
+    partitionKey: regionId
+    compatibility: backward
+    status: active
+
+  - name: autonomy.decision
+    version: 1
+    schema: schemas/autonomy-decision-v1.json
+    domain: autonomy
+    producer: autonomy-engine
+    partitionKey: missionId
+    compatibility: backward
+    status: active
+
+  - name: autonomy.escalation
+    version: 1
+    schema: schemas/autonomy-escalation-v1.json
+    domain: autonomy
+    producer: autonomy-engine
+    partitionKey: missionId
+    compatibility: backward
+    status: active
+
+  - name: human.takeover
+    version: 1
+    schema: schemas/human-takeover-v1.json
+    domain: human-intervention
+    producer: human-intervention-service
+    partitionKey: missionId
+    compatibility: backward
+    status: active
+
+  - name: human.resume
+    version: 1
+    schema: schemas/human-resume-v1.json
+    domain: human-intervention
+    producer: human-intervention-service
+    partitionKey: missionId
+    compatibility: backward
+    status: active
+
+  - name: emergency.created
+    version: 1
+    schema: schemas/emergency-created-v1.json
+    domain: safety
+    producer: safety-engine
+    partitionKey: missionId
+    compatibility: backward
+    status: active
+
+  - name: fleet.rebalanced
+    version: 1
+    schema: schemas/fleet-rebalanced-v1.json
+    domain: fleet
+    producer: fleet-optimizer
+    partitionKey: fleetId
+    compatibility: backward
+    status: active
+
+  - name: safety.violation
+    version: 1
+    schema: schemas/safety-violation-v1.json
+    domain: safety
+    producer: safety-engine
+    partitionKey: missionId
+    compatibility: backward
+    status: active
+
+  - name: safety.shutdown
+    version: 1
+    schema: schemas/safety-shutdown-v1.json
+    domain: safety
+    producer: safety-engine
+    partitionKey: droneId
+    compatibility: backward
+    status: active

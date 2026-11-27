@@ -1,0 +1,99 @@
+syntax = "proto3";
+
+package drone.platform.common.v1;
+
+option go_package = "github.com/Yash-Rajoliya/drone-fleet-coordination-airspace-marketplace/proto/gen/go/common/v1;commonv1";
+
+import "google/protobuf/timestamp.proto";
+
+message RequestMetadata {
+  // Globally unique request identifier.
+  string request_id = 1;
+
+  // Identifier used to connect multiple requests/events.
+  string correlation_id = 2;
+
+  // Identifier of the operation that caused this request.
+  string causation_id = 3;
+
+  // W3C trace context / distributed tracing identifier.
+  string trace_id = 4;
+
+  // Logical source of the request.
+  string source = 5;
+
+  // Authenticated principal.
+  string principal_id = 6;
+
+  // Tenant / organization boundary.
+  string tenant_id = 7;
+
+  // Regional cell processing the request.
+  string region_id = 8;
+
+  // Client-generated idempotency key.
+  string idempotency_key = 9;
+
+  // Client timestamp.
+  google.protobuf.Timestamp requested_at = 10;
+
+  // Optional client version.
+  string client_version = 11;
+
+  // Optional API version.
+  string api_version = 12;
+}
+
+message ResourceMetadata {
+  string resource_id = 1;
+
+  string tenant_id = 2;
+
+  string region_id = 3;
+
+  string created_by = 4;
+
+  string updated_by = 5;
+
+  google.protobuf.Timestamp created_at = 6;
+
+  google.protobuf.Timestamp updated_at = 7;
+
+  // Optimistic concurrency version.
+  int64 version = 8;
+
+  // Entity version for event/state ordering.
+  int64 sequence = 9;
+
+  // ETag-style concurrency token.
+  string etag = 10;
+}
+
+message OwnershipMetadata {
+  // Current logical owner.
+  string owner_id = 1;
+
+  // Shard responsible for the resource.
+  string shard_id = 2;
+
+  // Lease identifier.
+  string lease_id = 3;
+
+  // Fencing token used to prevent stale owners from writing.
+  int64 fencing_token = 4;
+
+  google.protobuf.Timestamp lease_expires_at = 5;
+}
+
+message IdempotencyMetadata {
+  string idempotency_key = 1;
+
+  // Server-side request fingerprint.
+  string request_hash = 2;
+
+  // Identifier of the resulting operation/resource.
+  string operation_id = 3;
+
+  // Whether the response was returned from an idempotency record.
+  bool replayed_response = 4;
+}

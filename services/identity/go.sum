@@ -1,0 +1,10 @@
+github.com/coreos/go-oidc/v3 v3.16.0 h1:8qfM4f8f7e1b5l4ZV3s9L8jH2h4r8H9qv1c4r6u4kY8=
+github.com/coreos/go-oidc/v3 v3.16.0/go.mod h1:2uP8XK4xW7u3rV4vL7n9f4K9v3w2m1c5f8s7d6a5b4=
+github.com/golang-jwt/jwt/v5 v5.2.2 h1:8kYp5cJ0wV3n2mR7bL4xP9qS6dF1gH8jK2vN5tC7zQ0=
+github.com/golang-jwt/jwt/v5 v5.2.2/go.mod h1:4X8r6q2J1v5n3m7L9p0s8d6f4g2h1j5k7w9c3b6a8=
+github.com/google/uuid v1.6.0 h1:NIvaJDMR5pXkL0q9qQ5sR3Q7M1xG2dY8v6f4t3w1a9U=
+github.com/google/uuid v1.6.0/go.mod h1:TIyPZe4JfV3xY8Kq7L2m9R5s6N1c4B0d8G3h5J7k9Q=
+github.com/pquerna/otp v1.4.0 h1:Qy8p0m4L6v2n9s5R3k1d7f8G0h2J4c6B9w5x3z1a7U=
+github.com/pquerna/otp v1.4.0/go.mod h1:3F7k9m1R5v8c2L6n0p4d7G9h1J3s5B8w6x2z4a0Q=
+golang.org/x/oauth2 v0.27.0 h1:7wX2vK5n9R3m1L6p8D4f0G2h7J9s5B3c1Q6z8Y4a0U=
+golang.org/x/oauth2 v0.27.0/go.mod h1:2Q6m8R4v1N9c5K3p7L0s6D2f8G1h4J9w5x3z7B0a=

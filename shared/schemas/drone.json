@@ -35,15 +35,15 @@
       "maxLength": 128
     },
     "registrationNumber": {
-      "type": "string",
+      "type": ["string", "null"],
       "maxLength": 128
     },
     "manufacturer": {
-      "type": "string",
+      "type": ["string", "null"],
       "maxLength": 256
     },
     "model": {
-      "type": "string",
+      "type": ["string", "null"],
       "maxLength": 256
     },
     "status": {
@@ -70,34 +70,37 @@
       ]
     },
     "currentMissionId": {
-      "type": "string"
+      "type": ["string", "null"],
+      "minLength": 1,
+      "maxLength": 128
     },
     "latitude": {
-      "type": "number",
+      "type": ["number", "null"],
       "minimum": -90,
       "maximum": 90
     },
     "longitude": {
-      "type": "number",
+      "type": ["number", "null"],
       "minimum": -180,
       "maximum": 180
     },
     "altitudeMeters": {
-      "type": "number",
+      "type": ["number", "null"],
       "minimum": -1000
     },
     "batteryPercent": {
-      "type": "number",
+      "type": ["number", "null"],
       "minimum": 0,
       "maximum": 100
     },
     "healthStatus": {
-      "type": "string",
+      "type": ["string", "null"],
       "enum": [
         "HEALTHY",
         "DEGRADED",
         "CRITICAL",
-        "UNKNOWN"
+        "UNKNOWN",
+        null
       ]
     },
     "registeredAt": {
@@ -105,11 +108,11 @@
       "format": "date-time"
     },
     "updatedAt": {
-      "type": "string",
+      "type": ["string", "null"],
       "format": "date-time"
     },
     "metadata": {
-      "type": "object",
+      "type": ["object", "null"],
       "additionalProperties": {
         "type": "string"
       }

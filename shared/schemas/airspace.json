@@ -48,10 +48,12 @@
       ],
       "properties": {
         "minAltitudeMeters": {
-          "type": "number"
+          "type": "number",
+          "minimum": -1000
         },
         "maxAltitudeMeters": {
-          "type": "number"
+          "type": "number",
+          "minimum": -1000
         },
         "geometry": {
           "type": "object",
@@ -69,6 +71,7 @@
               "minItems": 1,
               "items": {
                 "type": "array",
+                "minItems": 4,
                 "items": {
                   "type": "array",
                   "prefixItems": [
@@ -90,10 +93,18 @@
             }
           }
         }
-      }
+      },
+      "allOf": [
+        {
+          "properties": {
+            "minAltitudeMeters": { "type": "number" },
+            "maxAltitudeMeters": { "type": "number" }
+          }
+        }
+      ]
     },
     "restrictionType": {
-      "type": "string",
+      "type": ["string", "null"],
       "enum": [
         "NONE",
         "TEMPORARY",
@@ -101,19 +112,22 @@
         "GEOFENCE",
         "NO_FLY",
         "REGULATORY",
-        "EMERGENCY"
+        "EMERGENCY",
+        null
       ]
     },
     "effectiveFrom": {
-      "type": "string",
+      "type": ["string", "null"],
       "format": "date-time"
     },
     "effectiveUntil": {
-      "type": "string",
+      "type": ["string", "null"],
       "format": "date-time"
     },
     "version": {
-      "type": "string"
+      "type": ["string", "null"],
+      "minLength": 1,
+      "maxLength": 64
     },
     "updatedAt": {
       "type": "string",

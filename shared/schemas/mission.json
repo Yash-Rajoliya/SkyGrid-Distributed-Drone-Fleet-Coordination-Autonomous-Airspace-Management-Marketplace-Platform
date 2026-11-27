@@ -1,20 +1,20 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://schemas.drone-platform.io/shared/fleet.json",
-  "title": "Fleet",
+  "$id": "https://schemas.drone-platform.io/shared/mission.json",
+  "title": "Mission",
   "type": "object",
   "additionalProperties": false,
   "required": [
-    "fleetId",
+    "missionId",
     "tenantId",
     "regionId",
-    "name",
+    "mode",
+    "priority",
     "status",
-    "operationMode",
     "createdAt"
   ],
   "properties": {
-    "fleetId": {
+    "missionId": {
       "type": "string",
       "minLength": 1,
       "maxLength": 128
@@ -29,52 +29,85 @@
       "minLength": 1,
       "maxLength": 128
     },
-    "name": {
-      "type": "string",
+    "fleetId": {
+      "type": ["string", "null"],
       "minLength": 1,
-      "maxLength": 256
+      "maxLength": 128
+    },
+    "droneId": {
+      "type": ["string", "null"],
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "mode": {
+      "type": "string",
+      "enum": [
+        "HUMAN_CONTROLLED",
+        "SEMI_AUTONOMOUS",
+        "FULLY_AUTONOMOUS"
+      ]
+    },
+    "priority": {
+      "type": "string",
+      "enum": [
+        "LOW",
+        "NORMAL",
+        "HIGH",
+        "CRITICAL"
+      ]
     },
     "status": {
       "type": "string",
       "enum": [
-        "ACTIVE",
-        "DEGRADED",
+        "DRAFT",
+        "PENDING",
+        "RESERVED",
+        "ASSIGNED",
+        "STARTING",
+        "IN_PROGRESS",
         "PAUSED",
-        "MAINTENANCE",
-        "OFFLINE",
+        "COMPLETED",
+        "FAILED",
+        "CANCELLED",
         "EMERGENCY"
       ]
     },
-    "operationMode": {
-      "type": "string",
-      "enum": [
-        "MANUAL",
-        "SUPERVISED_AUTONOMOUS",
-        "FULLY_AUTONOMOUS"
-      ]
+    "missionType": {
+      "type": ["string", "null"],
+      "maxLength": 128
     },
-    "droneCount": {
-      "type": "integer",
-      "minimum": 0
+    "routeId": {
+      "type": ["string", "null"],
+      "minLength": 1,
+      "maxLength": 128
     },
-    "activeDroneCount": {
-      "type": "integer",
-      "minimum": 0
+    "routeVersion": {
+      "type": ["string", "null"],
+      "maxLength": 128
     },
-    "activeMissionCount": {
-      "type": "integer",
-      "minimum": 0
+    "reservationId": {
+      "type": ["string", "null"],
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "createdBy": {
+      "type": ["string", "null"],
+      "maxLength": 128
     },
     "createdAt": {
       "type": "string",
       "format": "date-time"
     },
-    "updatedAt": {
-      "type": "string",
+    "startedAt": {
+      "type": ["string", "null"],
+      "format": "date-time"
+    },
+    "completedAt": {
+      "type": ["string", "null"],
       "format": "date-time"
     },
     "metadata": {
-      "type": "object",
+      "type": ["object", "null"],
       "additionalProperties": {
         "type": "string"
       }

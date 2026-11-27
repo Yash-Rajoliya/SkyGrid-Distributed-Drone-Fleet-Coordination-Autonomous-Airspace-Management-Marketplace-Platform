@@ -1,0 +1,244 @@
+syntax = "proto3";
+
+package drone.platform.fleet.v1;
+
+option go_package = "github.com/Yash-Rajoliya/drone-fleet-coordination-airspace-marketplace/proto/gen/go/fleet/v1;fleetv1";
+
+import "google/protobuf/field_mask.proto";
+import "google/protobuf/timestamp.proto";
+
+import "proto/common/errors.proto";
+import "proto/common/metadata.proto";
+import "proto/common/pagination.proto";
+
+enum DroneStatus {
+  DRONE_STATUS_UNSPECIFIED = 0;
+  DRONE_STATUS_REGISTERING = 1;
+  DRONE_STATUS_READY = 2;
+  DRONE_STATUS_ASSIGNED = 3;
+  DRONE_STATUS_IN_FLIGHT = 4;
+  DRONE_STATUS_RETURNING = 5;
+  DRONE_STATUS_CHARGING = 6;
+  DRONE_STATUS_MAINTENANCE = 7;
+  DRONE_STATUS_DEGRADED = 8;
+  DRONE_STATUS_OFFLINE = 9;
+  DRONE_STATUS_QUARANTINED = 10;
+  DRONE_STATUS_DECOMMISSIONED = 11;
+}
+
+enum FlightCapability {
+  FLIGHT_CAPABILITY_UNSPECIFIED = 0;
+  FLIGHT_CAPABILITY_VLOS = 1;
+  FLIGHT_CAPABILITY_BVLOS = 2;
+  FLIGHT_CAPABILITY_AUTONOMOUS = 3;
+  FLIGHT_CAPABILITY_NIGHT_OPERATION = 4;
+  FLIGHT_CAPABILITY_WEATHER_RESILIENT = 5;
+  FLIGHT_CAPABILITY_OBSTACLE_AVOIDANCE = 6;
+  FLIGHT_CAPABILITY_PRECISION_NAVIGATION = 7;
+}
+
+enum AutonomyCapability {
+  AUTONOMY_CAPABILITY_UNSPECIFIED = 0;
+  AUTONOMY_CAPABILITY_MANUAL = 1;
+  AUTONOMY_CAPABILITY_SUPERVISED = 2;
+  AUTONOMY_CAPABILITY_FULLY_AUTONOMOUS = 3;
+}
+
+message Drone {
+  drone.platform.common.v1.ResourceMetadata metadata = 1;
+
+  string drone_id = 2;
+  string fleet_id = 3;
+  string organization_id = 4;
+
+  string model = 5;
+  string manufacturer = 6;
+  string serial_number = 7;
+
+  DroneStatus status = 8;
+
+  string home_region_id = 9;
+
+  DroneCapabilities capabilities = 10;
+  DroneHealth health = 11;
+  DroneLocation location = 12;
+
+  BatteryState battery = 13;
+
+  string firmware_version = 14;
+  string device_identity_id = 15;
+
+  google.protobuf.Timestamp last_seen_at = 16;
+
+  map<string, string> labels = 17;
+  map<string, string> annotations = 18;
+}
+
+message DroneCapabilities {
+  repeated FlightCapability flight_capabilities = 1;
+  repeated AutonomyCapability autonomy_capabilities = 2;
+
+  double max_speed_mps = 3;
+  double max_altitude_m = 4;
+  double max_range_m = 5;
+
+  double payload_capacity_kg = 6;
+
+  bool obstacle_avoidance = 7;
+  bool remote_identification = 8;
+}
+
+message DroneHealth {
+  bool healthy = 1;
+
+  double health_score = 2;
+
+  bool gps_healthy = 3;
+  bool communication_healthy = 4;
+  bool navigation_healthy = 5;
+  bool propulsion_healthy = 6;
+
+  string health_reason = 7;
+
+  google.protobuf.Timestamp observed_at = 8;
+}
+
+message DroneLocation {
+  double latitude = 1;
+  double longitude = 2;
+  double altitude_m = 3;
+
+  double heading_degrees = 4;
+
+  double horizontal_accuracy_m = 5;
+  double vertical_accuracy_m = 6;
+
+  google.protobuf.Timestamp observed_at = 7;
+}
+
+message BatteryState {
+  double charge_ratio = 1;
+  double voltage = 2;
+  double current_ampere = 3;
+  double temperature_celsius = 4;
+
+  int32 estimated_remaining_seconds = 5;
+
+  bool charging = 6;
+
+  google.protobuf.Timestamp observed_at = 7;
+}
+
+message RegisterDroneRequest {
+  drone.platform.common.v1.RequestMetadata metadata = 1;
+
+  string fleet_id = 2;
+  string organization_id = 3;
+
+  string model = 4;
+  string manufacturer = 5;
+  string serial_number = 6;
+
+  DroneCapabilities capabilities = 7;
+
+  string home_region_id = 8;
+
+  string device_identity_id = 9;
+
+  string request_idempotency_key = 10;
+}
+
+message RegisterDroneResponse {
+  Drone drone = 1;
+  drone.platform.common.v1.IdempotencyMetadata idempotency = 2;
+}
+
+message GetDroneRequest {
+  drone.platform.common.v1.RequestMetadata metadata = 1;
+  string drone_id = 2;
+}
+
+message GetDroneResponse {
+  Drone drone = 1;
+}
+
+message UpdateDroneRequest {
+  drone.platform.common.v1.RequestMetadata metadata = 1;
+
+  Drone drone = 2;
+
+  google.protobuf.FieldMask update_mask = 3;
+
+  string request_idempotency_key = 4;
+}
+
+message UpdateDroneResponse {
+  Drone drone = 1;
+}
+
+message ListDronesRequest {
+  drone.platform.common.v1.RequestMetadata metadata = 1;
+
+  drone.platform.common.v1.PageRequest page = 2;
+
+  string fleet_id = 3;
+  string organization_id = 4;
+  string region_id = 5;
+
+  DroneStatus status = 6;
+
+  AutonomyCapability autonomy_capability = 7;
+}
+
+message ListDronesResponse {
+  repeated Drone drones = 1;
+  drone.platform.common.v1.PageResponse page = 2;
+}
+
+message AssignDroneToFleetRequest {
+  drone.platform.common.v1.RequestMetadata metadata = 1;
+
+  string drone_id = 2;
+  string fleet_id = 3;
+
+  string reason = 4;
+
+  string request_idempotency_key = 5;
+}
+
+message AssignDroneToFleetResponse {
+  Drone drone = 1;
+}
+
+message UpdateDroneStatusRequest {
+  drone.platform.common.v1.RequestMetadata metadata = 1;
+
+  string drone_id = 2;
+  DroneStatus status = 3;
+
+  string reason = 4;
+
+  int64 expected_version = 5;
+
+  string request_idempotency_key = 6;
+}
+
+message UpdateDroneStatusResponse {
+  Drone drone = 1;
+}
+
+service DroneService {
+  rpc RegisterDrone(RegisterDroneRequest) returns (RegisterDroneResponse);
+
+  rpc GetDrone(GetDroneRequest) returns (GetDroneResponse);
+
+  rpc UpdateDrone(UpdateDroneRequest) returns (UpdateDroneResponse);
+
+  rpc ListDrones(ListDronesRequest) returns (ListDronesResponse);
+
+  rpc AssignDroneToFleet(AssignDroneToFleetRequest)
+      returns (AssignDroneToFleetResponse);
+
+  rpc UpdateDroneStatus(UpdateDroneStatusRequest)
+      returns (UpdateDroneStatusResponse);
+}

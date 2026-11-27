@@ -1,0 +1,175 @@
+syntax = "proto3";
+
+package drone.platform.fleet.v1;
+
+option go_package = "github.com/Yash-Rajoliya/drone-fleet-coordination-airspace-marketplace/proto/gen/go/fleet/v1;fleetv1";
+
+import "google/protobuf/field_mask.proto";
+import "google/protobuf/timestamp.proto";
+
+import "proto/common/errors.proto";
+import "proto/common/metadata.proto";
+import "proto/common/pagination.proto";
+
+enum FleetStatus {
+  FLEET_STATUS_UNSPECIFIED = 0;
+  FLEET_STATUS_PROVISIONING = 1;
+  FLEET_STATUS_ACTIVE = 2;
+  FLEET_STATUS_DEGRADED = 3;
+  FLEET_STATUS_SUSPENDED = 4;
+  FLEET_STATUS_DRAINING = 5;
+  FLEET_STATUS_DECOMMISSIONED = 6;
+}
+
+enum FleetOperationMode {
+  FLEET_OPERATION_MODE_UNSPECIFIED = 0;
+  FLEET_OPERATION_MODE_MANUAL = 1;
+  FLEET_OPERATION_MODE_SUPERVISED_AUTONOMOUS = 2;
+  FLEET_OPERATION_MODE_FULLY_AUTONOMOUS = 3;
+}
+
+message Fleet {
+  drone.platform.common.v1.ResourceMetadata metadata = 1;
+
+  string fleet_id = 2;
+  string name = 3;
+  string description = 4;
+
+  FleetStatus status = 5;
+  FleetOperationMode operation_mode = 6;
+
+  string organization_id = 7;
+  string home_region_id = 8;
+
+  int32 target_capacity = 9;
+  int32 active_drone_count = 10;
+  int32 available_drone_count = 11;
+
+  google.protobuf.Timestamp last_health_check_at = 12;
+
+  FleetHealth health = 13;
+
+  map<string, string> labels = 14;
+  map<string, string> annotations = 15;
+}
+
+message FleetHealth {
+  double utilization_ratio = 1;
+  double availability_ratio = 2;
+
+  int32 healthy_drones = 3;
+  int32 degraded_drones = 4;
+  int32 offline_drones = 5;
+
+  int32 active_missions = 6;
+
+  double average_battery_ratio = 7;
+
+  google.protobuf.Timestamp observed_at = 8;
+}
+
+message CreateFleetRequest {
+  drone.platform.common.v1.RequestMetadata metadata = 1;
+
+  string organization_id = 2;
+  string name = 3;
+  string description = 4;
+
+  FleetOperationMode operation_mode = 5;
+
+  string home_region_id = 6;
+
+  map<string, string> labels = 7;
+
+  string request_idempotency_key = 8;
+}
+
+message CreateFleetResponse {
+  Fleet fleet = 1;
+  drone.platform.common.v1.IdempotencyMetadata idempotency = 2;
+}
+
+message GetFleetRequest {
+  drone.platform.common.v1.RequestMetadata metadata = 1;
+  string fleet_id = 2;
+}
+
+message GetFleetResponse {
+  Fleet fleet = 1;
+}
+
+message UpdateFleetRequest {
+  drone.platform.common.v1.RequestMetadata metadata = 1;
+
+  Fleet fleet = 2;
+
+  google.protobuf.FieldMask update_mask = 3;
+
+  string request_idempotency_key = 4;
+}
+
+message UpdateFleetResponse {
+  Fleet fleet = 1;
+}
+
+message DeleteFleetRequest {
+  drone.platform.common.v1.RequestMetadata metadata = 1;
+
+  string fleet_id = 2;
+
+  string request_idempotency_key = 3;
+}
+
+message DeleteFleetResponse {
+  bool deleted = 1;
+}
+
+message ListFleetsRequest {
+  drone.platform.common.v1.RequestMetadata metadata = 1;
+
+  drone.platform.common.v1.PageRequest page = 2;
+
+  string organization_id = 3;
+  string region_id = 4;
+  FleetStatus status = 5;
+}
+
+message ListFleetsResponse {
+  repeated Fleet fleets = 1;
+  drone.platform.common.v1.PageResponse page = 2;
+}
+
+message SetFleetOperationModeRequest {
+  drone.platform.common.v1.RequestMetadata metadata = 1;
+
+  string fleet_id = 2;
+
+  FleetOperationMode operation_mode = 3;
+
+  string reason = 4;
+
+  string request_idempotency_key = 5;
+}
+
+message SetFleetOperationModeResponse {
+  Fleet fleet = 1;
+}
+
+message FleetError {
+  drone.platform.common.v1.ErrorInfo error = 1;
+}
+
+service FleetService {
+  rpc CreateFleet(CreateFleetRequest) returns (CreateFleetResponse);
+
+  rpc GetFleet(GetFleetRequest) returns (GetFleetResponse);
+
+  rpc UpdateFleet(UpdateFleetRequest) returns (UpdateFleetResponse);
+
+  rpc DeleteFleet(DeleteFleetRequest) returns (DeleteFleetResponse);
+
+  rpc ListFleets(ListFleetsRequest) returns (ListFleetsResponse);
+
+  rpc SetFleetOperationMode(SetFleetOperationModeRequest)
+      returns (SetFleetOperationModeResponse);
+}

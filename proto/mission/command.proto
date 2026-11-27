@@ -1,0 +1,206 @@
+syntax = "proto3";
+
+package drone.platform.mission.v1;
+
+option go_package = "github.com/Yash-Rajoliya/drone-fleet-coordination-airspace-marketplace/proto/gen/go/mission/v1;missionv1";
+
+import "google/protobuf/duration.proto";
+import "google/protobuf/timestamp.proto";
+
+import "proto/common/errors.proto";
+import "proto/common/metadata.proto";
+
+enum CommandType {
+  COMMAND_TYPE_UNSPECIFIED = 0;
+
+  TAKEOFF = 1;
+  LAND = 2;
+  RETURN_TO_HOME = 3;
+
+  NAVIGATE = 4;
+  HOLD = 5;
+  PAUSE_MISSION = 6;
+  RESUME_MISSION = 7;
+  CANCEL_MISSION = 8;
+
+  CHANGE_ALTITUDE = 9;
+  CHANGE_SPEED = 10;
+
+  REPLAN = 11;
+  ABORT = 12;
+  EMERGENCY_STOP = 13;
+
+  ENABLE_AUTONOMY = 14;
+  DISABLE_AUTONOMY = 15;
+}
+
+enum CommandSource {
+  COMMAND_SOURCE_UNSPECIFIED = 0;
+  PILOT = 1;
+  OPERATOR = 2;
+  AUTONOMY_ENGINE = 3;
+  SAFETY_ENGINE = 4;
+  MISSION_ORCHESTRATOR = 5;
+  EMERGENCY_SYSTEM = 6;
+  SIMULATOR = 7;
+}
+
+enum CommandPriority {
+  COMMAND_PRIORITY_UNSPECIFIED = 0;
+  ROUTINE = 1;
+  HIGH = 2;
+  CRITICAL = 3;
+  EMERGENCY = 4;
+}
+
+enum CommandStatus {
+  COMMAND_STATUS_UNSPECIFIED = 0;
+  CREATED = 1;
+  AUTHORIZING = 2;
+  AUTHORIZED = 3;
+  REJECTED = 4;
+  SIGNED = 5;
+  DISPATCHED = 6;
+  ACKNOWLEDGED = 7;
+  EXECUTING = 8;
+  COMPLETED = 9;
+  FAILED = 10;
+  EXPIRED = 11;
+  REPLAY_REJECTED = 12;
+  CANCELLED = 13;
+}
+
+message Command {
+  string command_id = 1;
+
+  string mission_id = 2;
+  string drone_id = 3;
+  string fleet_id = 4;
+
+  CommandType type = 5;
+  CommandSource source = 6;
+  CommandPriority priority = 7;
+
+  int64 sequence = 8;
+
+  google.protobuf.Timestamp issued_at = 9;
+  google.protobuf.Timestamp expires_at = 10;
+
+  string issuer_id = 11;
+
+  string authorization_context_id = 12;
+
+  bytes payload = 13;
+
+  string payload_type = 14;
+
+  string signature = 15;
+  string signing_key_id = 16;
+
+  CommandStatus status = 17;
+
+  string region_id = 18;
+
+  drone.platform.common.v1.RequestMetadata metadata = 19;
+}
+
+message NavigateCommand {
+  double latitude = 1;
+  double longitude = 2;
+  double altitude_m = 3;
+
+  double speed_mps = 4;
+  double heading_degrees = 5;
+}
+
+message AltitudeCommand {
+  double altitude_m = 1;
+}
+
+message SpeedCommand {
+  double speed_mps = 1;
+}
+
+message CommandEnvelope {
+  Command command = 1;
+
+  oneof typed_payload {
+    NavigateCommand navigate = 2;
+    AltitudeCommand altitude = 3;
+    SpeedCommand speed = 4;
+  }
+}
+
+message IssueCommandRequest {
+  drone.platform.common.v1.RequestMetadata metadata = 1;
+
+  string mission_id = 2;
+  string drone_id = 3;
+
+  CommandType type = 4;
+  CommandPriority priority = 5;
+
+  oneof payload {
+    NavigateCommand navigate = 6;
+    AltitudeCommand altitude = 7;
+    SpeedCommand speed = 8;
+  }
+
+  string reason = 9;
+
+  int64 expected_sequence = 10;
+
+  google.protobuf.Duration ttl = 11;
+
+  string request_idempotency_key = 12;
+}
+
+message IssueCommandResponse {
+  Command command = 1;
+  drone.platform.common.v1.IdempotencyMetadata idempotency = 2;
+}
+
+message GetCommandRequest {
+  drone.platform.common.v1.RequestMetadata metadata = 1;
+  string command_id = 2;
+}
+
+message GetCommandResponse {
+  Command command = 1;
+}
+
+message CommandAcknowledgement {
+  string command_id = 1;
+
+  string drone_id = 2;
+
+  int64 sequence = 3;
+
+  CommandStatus status = 4;
+
+  string message = 5;
+
+  google.protobuf.Timestamp acknowledged_at = 6;
+}
+
+message CancelCommandRequest {
+  drone.platform.common.v1.RequestMetadata metadata = 1;
+
+  string command_id = 2;
+
+  string reason = 3;
+
+  string request_idempotency_key = 4;
+}
+
+message CancelCommandResponse {
+  Command command = 1;
+}
+
+service CommandService {
+  rpc IssueCommand(IssueCommandRequest) returns (IssueCommandResponse);
+
+  rpc GetCommand(GetCommandRequest) returns (GetCommandResponse);
+
+  rpc CancelCommand(CancelCommandRequest) returns (CancelCommandResponse);
+}

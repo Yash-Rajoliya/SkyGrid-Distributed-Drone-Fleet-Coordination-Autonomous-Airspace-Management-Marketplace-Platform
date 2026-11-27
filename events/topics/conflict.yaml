@@ -2,25 +2,26 @@ apiVersion: events.drone-platform.io/v1
 kind: KafkaTopic
 
 metadata:
-  name: route
+  name: conflict
   description: >
-    Route generation and deterministic safety validation lifecycle events.
+    Airspace, route, and mission conflict detection and resolution events.
 
 spec:
   topic:
-    name: route
+    name: conflict
     partitions: 32
     replicationFactor: 3
     minInSyncReplicas: 2
     cleanupPolicy: delete
-    retentionMs: 2592000000
+    retentionMs: 7776000000
     compressionType: zstd
-    maxMessageBytes: 1048576
+    maxMessageBytes: 524288
 
   partitioning:
-    strategy: key-hash
-    key: missionId
-    orderingScope: mission
+    strategy: region-aware
+    key: conflictId
+    secondaryKey: regionId
+    orderingScope: conflict
 
   delivery:
     semantics: at-least-once
@@ -28,23 +29,28 @@ spec:
     idempotentProducer: true
 
   producers:
-    - planning-engine
-    - safety-engine
+    - conflict-engine
 
   consumers:
     - mission-orchestrator
     - autonomy-engine
-    - conflict-engine
+    - planning-engine
+    - safety-engine
     - audit-service
+    - notification-service
+    - operations-console
 
   schemas:
-    - route.generated
-    - route.validated
-    - route.rejected
+    - conflict.detected
+    - conflict.resolved
+
+  deadLetter:
+    enabled: true
+    topic: conflict.dlq
 
   safety:
-    validatedRouteRequiredBeforeExecution: true
-    plannerCannotBypassSafetyEngine: true
+    regionalProcessingRequired: true
+    conflictResolutionRequiredBeforeDispatch: true
 
   observability:
-    lagAlertThresholdSeconds: 10
+    lagAlertThresholdSeconds: 5

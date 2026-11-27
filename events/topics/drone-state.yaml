@@ -8,7 +8,7 @@ metadata:
 
 spec:
   topic:
-    name: drone.state.changed
+    name: drone-state
     partitions: 24
     replicationFactor: 3
     minInSyncReplicas: 2
@@ -42,6 +42,10 @@ spec:
 
   schemas:
     - drone.state.changed
+
+  deadLetter:
+    enabled: true
+    topic: drone-state.dlq
 
   compaction:
     enabled: true

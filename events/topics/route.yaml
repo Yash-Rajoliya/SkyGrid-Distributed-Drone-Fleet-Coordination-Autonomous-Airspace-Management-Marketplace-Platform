@@ -42,6 +42,10 @@ spec:
     - route.validated
     - route.rejected
 
+  deadLetter:
+    enabled: true
+    topic: route.dlq
+
   safety:
     validatedRouteRequiredBeforeExecution: true
     plannerCannotBypassSafetyEngine: true

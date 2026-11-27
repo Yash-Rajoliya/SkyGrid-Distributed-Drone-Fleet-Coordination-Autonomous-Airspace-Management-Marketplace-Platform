@@ -19,9 +19,9 @@ spec:
 
   partitioning:
     strategy: region-aware
-    key: regionId
-    secondaryKey: airspaceId
-    orderingScope: region
+    key: airspaceId
+    secondaryKey: regionId
+    orderingScope: airspace
 
   delivery:
     semantics: at-least-once

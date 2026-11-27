@@ -19,9 +19,9 @@ spec:
 
   partitioning:
     strategy: safety-aware
-    key: missionId
-    secondaryKey: droneId
-    orderingScope: mission
+    key: droneId
+    secondaryKey: missionId
+    orderingScope: drone
 
   delivery:
     semantics: at-least-once

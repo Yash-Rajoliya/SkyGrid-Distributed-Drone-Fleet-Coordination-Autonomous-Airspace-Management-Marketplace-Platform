@@ -3,10 +3,13 @@ package drones
 import (
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 )
 
 var ErrInvalidHealth = errors.New("invalid drone health")
+
+const defaultHealthStaleAfter = 30 * time.Second
 
 type HealthStatus string
 
@@ -19,19 +22,19 @@ const (
 )
 
 type Health struct {
-	DroneID          string
-	Status           HealthStatus
-	Connectivity     float64
-	GPSSignal        float64
-	MotorHealth      float64
-	SensorHealth     float64
-	TemperatureC     float64
-	LastTelemetryAt  time.Time
-	UpdatedAt        time.Time
+	DroneID         string
+	Status          HealthStatus
+	Connectivity    float64
+	GPSSignal       float64
+	MotorHealth     float64
+	SensorHealth    float64
+	TemperatureC    float64
+	LastTelemetryAt time.Time
+	UpdatedAt       time.Time
 }
 
 func ValidateHealth(h Health) error {
-	if h.DroneID == "" {
+	if strings.TrimSpace(h.DroneID) == "" {
 		return fmt.Errorf("%w: drone_id is required", ErrInvalidHealth)
 	}
 
@@ -46,10 +49,10 @@ func ValidateHealth(h Health) error {
 	}
 
 	for name, value := range map[string]float64{
-		"connectivity": valueOrZero(h.Connectivity),
-		"gps_signal":   valueOrZero(h.GPSSignal),
-		"motor_health": valueOrZero(h.MotorHealth),
-		"sensor_health": valueOrZero(h.SensorHealth),
+		"connectivity":  h.Connectivity,
+		"gps_signal":    h.GPSSignal,
+		"motor_health":  h.MotorHealth,
+		"sensor_health": h.SensorHealth,
 	} {
 		if value < 0 || value > 100 {
 			return fmt.Errorf(
@@ -64,9 +67,41 @@ func ValidateHealth(h Health) error {
 		return fmt.Errorf("%w: last telemetry timestamp is required", ErrInvalidHealth)
 	}
 
+	if !h.UpdatedAt.IsZero() && h.UpdatedAt.Before(h.LastTelemetryAt) {
+		return fmt.Errorf(
+			"%w: updated_at cannot precede last_telemetry_at",
+			ErrInvalidHealth,
+		)
+	}
+
 	return nil
 }
 
-func valueOrZero(value float64) float64 {
-	return value
+func IsHealthStale(h Health, now time.Time, maxAge time.Duration) bool {
+	if maxAge <= 0 {
+		maxAge = defaultHealthStaleAfter
+	}
+
+	ref := h.LastTelemetryAt
+	if ref.IsZero() {
+		ref = h.UpdatedAt
+	}
+	if ref.IsZero() {
+		return true
+	}
+
+	return now.Sub(ref) > maxAge
+}
+
+func EffectiveHealthStatus(h Health, now time.Time, maxAge time.Duration) HealthStatus {
+	if h.Status == HealthOffline {
+		return HealthOffline
+	}
+	if IsHealthStale(h, now, maxAge) {
+		return HealthOffline
+	}
+	if h.Status == "" {
+		return HealthUnknown
+	}
+	return h.Status
 }

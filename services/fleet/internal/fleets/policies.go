@@ -3,6 +3,7 @@ package fleets
 import (
 	"errors"
 	"fmt"
+	"strings"
 )
 
 var ErrInvalidFleetPolicy = errors.New("invalid fleet policy")
@@ -18,7 +19,7 @@ type Policy struct {
 }
 
 func ValidatePolicy(p Policy) error {
-	if p.FleetID == "" {
+	if strings.TrimSpace(p.FleetID) == "" {
 		return fmt.Errorf("%w: fleet_id is required", ErrInvalidFleetPolicy)
 	}
 
@@ -65,7 +66,7 @@ func CanAcceptMission(
 	autonomous bool,
 	humanApproved bool,
 ) bool {
-	if activeMissions >= p.MaxConcurrentMissions {
+	if activeMissions < 0 || activeMissions >= p.MaxConcurrentMissions {
 		return false
 	}
 

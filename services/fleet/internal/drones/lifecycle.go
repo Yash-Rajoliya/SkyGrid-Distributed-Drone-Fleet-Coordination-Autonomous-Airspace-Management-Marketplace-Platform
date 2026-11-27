@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 )
 
@@ -39,9 +40,30 @@ func (s *LifecycleService) Transition(
 	droneID string,
 	next Status,
 ) error {
+	if ctx == nil {
+		return errors.New("context must not be nil")
+	}
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	if s == nil || s.repository == nil {
+		return errors.New("lifecycle repository is required")
+	}
+	if strings.TrimSpace(tenantID) == "" || strings.TrimSpace(droneID) == "" {
+		return errors.New("tenant_id and drone_id are required")
+	}
+
 	drone, err := s.repository.Get(ctx, tenantID, droneID)
 	if err != nil {
 		return fmt.Errorf("get drone lifecycle state: %w", err)
+	}
+
+	if drone.Status == next {
+		return fmt.Errorf(
+			"%w: already in status %s",
+			ErrInvalidTransition,
+			drone.Status,
+		)
 	}
 
 	if !allowedTransition(drone.Status, next) {
@@ -53,13 +75,18 @@ func (s *LifecycleService) Transition(
 		)
 	}
 
+	nowFn := s.now
+	if nowFn == nil {
+		nowFn = time.Now
+	}
+
 	if err := s.repository.UpdateStatus(
 		ctx,
 		tenantID,
 		droneID,
 		drone.Status,
 		next,
-		s.now().UTC(),
+		nowFn().UTC(),
 	); err != nil {
 		return fmt.Errorf("update drone lifecycle: %w", err)
 	}
@@ -68,6 +95,10 @@ func (s *LifecycleService) Transition(
 }
 
 func allowedTransition(from, to Status) bool {
+	if from == to {
+		return false
+	}
+
 	switch from {
 	case StatusPending:
 		return to == StatusActive || to == StatusRetired

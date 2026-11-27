@@ -111,6 +111,73 @@ func TestLifecycleTransition(t *testing.T) {
 	}
 }
 
+func TestLifecycleRejectsInvalidTransition(t *testing.T) {
+	repository := &lifecycleRepository{
+		drone: drones.Drone{
+			ID:       "drone-1",
+			TenantID: "tenant-1",
+			Status:   drones.StatusRetired,
+		},
+	}
+
+	service := drones.NewLifecycleService(repository)
+
+	err := service.Transition(
+		context.Background(),
+		"tenant-1",
+		"drone-1",
+		drones.StatusActive,
+	)
+	if !errors.Is(err, drones.ErrInvalidTransition) {
+		t.Fatalf("expected ErrInvalidTransition, got %v", err)
+	}
+}
+
+func TestStaleHealthBecomesOffline(t *testing.T) {
+	now := time.Now().UTC()
+	h := drones.Health{
+		DroneID:         "drone-1",
+		Status:          drones.HealthHealthy,
+		Connectivity:    95,
+		GPSSignal:       90,
+		MotorHealth:     98,
+		SensorHealth:    96,
+		LastTelemetryAt: now.Add(-2 * time.Minute),
+		UpdatedAt:       now.Add(-2 * time.Minute),
+	}
+
+	if err := drones.ValidateHealth(h); err != nil {
+		t.Fatalf("ValidateHealth() error = %v", err)
+	}
+
+	if got := drones.EffectiveHealthStatus(h, now, 30*time.Second); got != drones.HealthOffline {
+		t.Fatalf("expected %s for stale health, got %s", drones.HealthOffline, got)
+	}
+}
+
+func TestValidateBatteryConsistency(t *testing.T) {
+	now := time.Now().UTC()
+	valid := drones.BatteryState{
+		DroneID:            "drone-1",
+		Percentage:         80,
+		Voltage:            22.2,
+		Current:            1.5,
+		TemperatureC:       28,
+		EstimatedRemaining: 20 * time.Minute,
+		CycleCount:         12,
+		UpdatedAt:          now,
+	}
+	if err := drones.ValidateBattery(valid); err != nil {
+		t.Fatalf("expected valid battery state, got %v", err)
+	}
+
+	missingTime := valid
+	missingTime.UpdatedAt = time.Time{}
+	if !errors.Is(drones.ValidateBattery(missingTime), drones.ErrInvalidBattery) {
+		t.Fatal("expected ErrInvalidBattery when UpdatedAt is zero")
+	}
+}
+
 type lifecycleRepository struct {
 	drone     drones.Drone
 	updatedTo drones.Status

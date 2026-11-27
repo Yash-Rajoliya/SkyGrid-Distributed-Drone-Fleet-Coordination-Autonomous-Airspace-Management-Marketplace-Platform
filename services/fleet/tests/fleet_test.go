@@ -2,12 +2,39 @@ package tests
 
 import (
 	"context"
+	"errors"
 	"testing"
 	"time"
 
 	"github.com/Yash-Rajoliya/drone-fleet-coordination-airspace-marketplace/services/fleet/internal/fleets"
 	"github.com/Yash-Rajoliya/drone-fleet-coordination-airspace-marketplace/services/fleet/internal/repository"
 )
+
+type memoryMembershipRepo struct {
+	members map[string]bool
+}
+
+func newMemoryMembershipRepo() *memoryMembershipRepo {
+	return &memoryMembershipRepo{members: make(map[string]bool)}
+}
+
+func (m *memoryMembershipRepo) key(tenantID, fleetID, droneID string) string {
+	return tenantID + ":" + fleetID + ":" + droneID
+}
+
+func (m *memoryMembershipRepo) IsMember(_ context.Context, tenantID, fleetID, droneID string) (bool, error) {
+	return m.members[m.key(tenantID, fleetID, droneID)], nil
+}
+
+func (m *memoryMembershipRepo) AddMember(_ context.Context, tenantID, fleetID, droneID string) error {
+	m.members[m.key(tenantID, fleetID, droneID)] = true
+	return nil
+}
+
+func (m *memoryMembershipRepo) RemoveMember(_ context.Context, tenantID, fleetID, droneID string) error {
+	delete(m.members, m.key(tenantID, fleetID, droneID))
+	return nil
+}
 
 func TestNewFleet(t *testing.T) {
 	fleet, err := fleets.NewFleet(
@@ -41,6 +68,21 @@ func TestNewFleet(t *testing.T) {
 			fleet.OperationMode,
 			fleets.ModeFull,
 		)
+	}
+}
+
+func TestMembershipRejectsDuplicateAdd(t *testing.T) {
+	repo := newMemoryMembershipRepo()
+	svc := fleets.NewMembershipService(repo)
+	ctx := context.Background()
+
+	if err := svc.Add(ctx, "tenant-1", "fleet-1", "drone-1"); err != nil {
+		t.Fatalf("first Add() error = %v", err)
+	}
+
+	err := svc.Add(ctx, "tenant-1", "fleet-1", "drone-1")
+	if !errors.Is(err, fleets.ErrDroneAlreadyMember) {
+		t.Fatalf("expected ErrDroneAlreadyMember on duplicate add, got %v", err)
 	}
 }
 

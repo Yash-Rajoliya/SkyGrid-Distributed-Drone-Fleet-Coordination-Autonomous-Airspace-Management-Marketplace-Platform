@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 	"sync"
 	"time"
 )
@@ -14,17 +15,17 @@ var (
 )
 
 type Fleet struct {
-	ID                string
-	TenantID          string
-	RegionID          string
-	Name              string
-	Status            string
-	OperationMode     string
-	DroneCount        int
-	ActiveDroneCount  int
+	ID                 string
+	TenantID           string
+	RegionID           string
+	Name               string
+	Status             string
+	OperationMode      string
+	DroneCount         int
+	ActiveDroneCount   int
 	ActiveMissionCount int
-	CreatedAt         time.Time
-	UpdatedAt         time.Time
+	CreatedAt          time.Time
+	UpdatedAt          time.Time
 }
 
 type FleetRepository interface {
@@ -54,18 +55,27 @@ func (r *InMemoryRepository) Create(
 		return err
 	}
 
-	if fleet.ID == "" || fleet.TenantID == "" {
+	if strings.TrimSpace(fleet.ID) == "" || strings.TrimSpace(fleet.TenantID) == "" {
 		return errors.New("fleet id and tenant id are required")
 	}
 
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
-	if _, exists := r.fleets[key(fleet.TenantID, fleet.ID)]; exists {
+	k := key(fleet.TenantID, fleet.ID)
+	if _, exists := r.fleets[k]; exists {
 		return ErrFleetExists
 	}
 
-	r.fleets[key(fleet.TenantID, fleet.ID)] = fleet
+	now := time.Now().UTC()
+	if fleet.CreatedAt.IsZero() {
+		fleet.CreatedAt = now
+	}
+	if fleet.UpdatedAt.IsZero() {
+		fleet.UpdatedAt = fleet.CreatedAt
+	}
+
+	r.fleets[k] = fleet
 
 	return nil
 }
@@ -98,15 +108,23 @@ func (r *InMemoryRepository) Update(
 		return err
 	}
 
+	if strings.TrimSpace(fleet.ID) == "" || strings.TrimSpace(fleet.TenantID) == "" {
+		return errors.New("fleet id and tenant id are required")
+	}
+
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
 	k := key(fleet.TenantID, fleet.ID)
 
-	if _, exists := r.fleets[k]; !exists {
+	existing, exists := r.fleets[k]
+	if !exists {
 		return ErrFleetNotFound
 	}
 
+	if fleet.CreatedAt.IsZero() {
+		fleet.CreatedAt = existing.CreatedAt
+	}
 	fleet.UpdatedAt = time.Now().UTC()
 	r.fleets[k] = fleet
 
@@ -144,7 +162,7 @@ func (r *InMemoryRepository) ListByTenant(
 		return nil, err
 	}
 
-	if tenantID == "" {
+	if strings.TrimSpace(tenantID) == "" {
 		return nil, errors.New("tenant id is required")
 	}
 

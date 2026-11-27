@@ -1,0 +1,112 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.drone-platform.io/shared/mission.json",
+  "title": "Mission",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "missionId",
+    "tenantId",
+    "regionId",
+    "mode",
+    "priority",
+    "status",
+    "createdAt"
+  ],
+  "properties": {
+    "missionId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "tenantId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "regionId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "fleetId": {
+      "type": "string",
+      "maxLength": 128
+    },
+    "droneId": {
+      "type": "string",
+      "maxLength": 128
+    },
+    "mode": {
+      "type": "string",
+      "enum": [
+        "HUMAN_CONTROLLED",
+        "SEMI_AUTONOMOUS",
+        "FULLY_AUTONOMOUS"
+      ]
+    },
+    "priority": {
+      "type": "string",
+      "enum": [
+        "LOW",
+        "NORMAL",
+        "HIGH",
+        "CRITICAL"
+      ]
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "DRAFT",
+        "PENDING",
+        "RESERVED",
+        "ASSIGNED",
+        "STARTING",
+        "IN_PROGRESS",
+        "PAUSED",
+        "COMPLETED",
+        "FAILED",
+        "CANCELLED",
+        "EMERGENCY"
+      ]
+    },
+    "missionType": {
+      "type": "string",
+      "maxLength": 128
+    },
+    "routeId": {
+      "type": "string",
+      "maxLength": 128
+    },
+    "routeVersion": {
+      "type": "string",
+      "maxLength": 128
+    },
+    "reservationId": {
+      "type": "string",
+      "maxLength": 128
+    },
+    "createdBy": {
+      "type": "string",
+      "maxLength": 128
+    },
+    "createdAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "startedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "completedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "metadata": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    }
+  }
+}

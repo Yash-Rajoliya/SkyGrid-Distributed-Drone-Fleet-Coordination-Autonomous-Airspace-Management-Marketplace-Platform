@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.drone-platform.io/shared/fleet.json",
+  "title": "Fleet",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "fleetId",
+    "tenantId",
+    "regionId",
+    "name",
+    "status",
+    "operationMode",
+    "createdAt"
+  ],
+  "properties": {
+    "fleetId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "tenantId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "regionId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "ACTIVE",
+        "DEGRADED",
+        "PAUSED",
+        "MAINTENANCE",
+        "OFFLINE",
+        "EMERGENCY"
+      ]
+    },
+    "operationMode": {
+      "type": "string",
+      "enum": [
+        "MANUAL",
+        "SUPERVISED_AUTONOMOUS",
+        "FULLY_AUTONOMOUS"
+      ]
+    },
+    "droneCount": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "activeDroneCount": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "activeMissionCount": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "createdAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "updatedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "metadata": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    }
+  }
+}

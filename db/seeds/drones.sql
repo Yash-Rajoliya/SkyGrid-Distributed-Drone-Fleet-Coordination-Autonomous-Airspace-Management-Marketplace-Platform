@@ -1,0 +1,125 @@
+BEGIN;
+
+INSERT INTO drones (
+    drone_id,
+    tenant_id,
+    fleet_id,
+    region_id,
+    registration_number,
+    manufacturer,
+    model,
+    serial_number,
+    status,
+    autonomy_capability,
+    operational_mode,
+    current_mission_id,
+    location,
+    altitude_meters,
+    battery_percentage,
+    battery_remaining_wh,
+    health_status,
+    last_telemetry_at,
+    firmware_version,
+    device_certificate_fingerprint,
+    metadata
+)
+VALUES
+(
+    '30000000-0000-0000-0000-000000000001',
+    '10000000-0000-0000-0000-000000000002',
+    '40000000-0000-0000-0000-000000000001',
+    'ap-south-1',
+    'IN-AERO-001',
+    'AeroTech',
+    'AT-Delivery-X1',
+    'ATX1-DEV-0001',
+    'ready',
+    'fully_autonomous',
+    'fully_autonomous',
+    NULL,
+    ST_SetSRID(
+        ST_MakePoint(73.8567, 18.5204, 25),
+        4326
+    )::geography,
+    25,
+    91.5,
+    365.0,
+    'healthy',
+    CURRENT_TIMESTAMP - INTERVAL '10 seconds',
+    '3.4.1',
+    'seed-cert-fingerprint-drone-001',
+    '{"seed":true,"payload_capacity_kg":5,"navigation":"gnss+vision"}'
+),
+(
+    '30000000-0000-0000-0000-000000000002',
+    '10000000-0000-0000-0000-000000000002',
+    '40000000-0000-0000-0000-000000000001',
+    'ap-south-1',
+    'IN-AERO-002',
+    'AeroTech',
+    'AT-Delivery-X2',
+    'ATX2-DEV-0002',
+    'ready',
+    'semi_autonomous',
+    'semi_autonomous',
+    NULL,
+    ST_SetSRID(
+        ST_MakePoint(73.8560, 18.5210, 20),
+        4326
+    )::geography,
+    20,
+    78.0,
+    312.0,
+    'healthy',
+    CURRENT_TIMESTAMP - INTERVAL '15 seconds',
+    '3.4.1',
+    'seed-cert-fingerprint-drone-002',
+    '{"seed":true,"payload_capacity_kg":3,"navigation":"gnss"}'
+),
+(
+    '30000000-0000-0000-0000-000000000003',
+    '10000000-0000-0000-0000-000000000003',
+    '40000000-0000-0000-0000-000000000002',
+    'eu-west-1',
+    'EU-UDS-001',
+    'SkyWorks',
+    'CargoLift-C1',
+    'CARGO-DEV-0001',
+    'offline',
+    'manual',
+    'human_controlled',
+    NULL,
+    ST_SetSRID(
+        ST_MakePoint(-6.2603, 53.3498, 0),
+        4326
+    )::geography,
+    0,
+    100.0,
+    500.0,
+    'unknown',
+    NULL,
+    '2.9.0',
+    'seed-cert-fingerprint-drone-003',
+    '{"seed":true,"payload_capacity_kg":10}'
+)
+ON CONFLICT (drone_id) DO UPDATE
+SET
+    tenant_id = EXCLUDED.tenant_id,
+    fleet_id = EXCLUDED.fleet_id,
+    region_id = EXCLUDED.region_id,
+    registration_number = EXCLUDED.registration_number,
+    manufacturer = EXCLUDED.manufacturer,
+    model = EXCLUDED.model,
+    status = EXCLUDED.status,
+    autonomy_capability = EXCLUDED.autonomy_capability,
+    operational_mode = EXCLUDED.operational_mode,
+    location = EXCLUDED.location,
+    altitude_meters = EXCLUDED.altitude_meters,
+    battery_percentage = EXCLUDED.battery_percentage,
+    battery_remaining_wh = EXCLUDED.battery_remaining_wh,
+    health_status = EXCLUDED.health_status,
+    last_telemetry_at = EXCLUDED.last_telemetry_at,
+    firmware_version = EXCLUDED.firmware_version,
+    metadata = EXCLUDED.metadata;
+
+COMMIT;

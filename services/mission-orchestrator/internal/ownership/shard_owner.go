@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"hash/fnv"
+	"strings"
 )
 
 var ErrInvalidShardConfiguration = errors.New("invalid shard configuration")
@@ -16,7 +17,7 @@ type ShardOwner struct {
 }
 
 func ShardFor(key string, shardCount uint32) (uint32, error) {
-	if key == "" || shardCount == 0 {
+	if strings.TrimSpace(key) == "" || shardCount == 0 {
 		return 0, ErrInvalidShardConfiguration
 	}
 
@@ -28,8 +29,20 @@ func ShardFor(key string, shardCount uint32) (uint32, error) {
 }
 
 func ValidateShardOwner(owner ShardOwner) error {
-	if owner.RegionID == "" || owner.OwnerID == "" || owner.Token == 0 {
+	if strings.TrimSpace(owner.RegionID) == "" ||
+		strings.TrimSpace(owner.OwnerID) == "" ||
+		owner.Token == 0 {
 		return ErrInvalidShardConfiguration
 	}
 	return nil
+}
+
+func AuthorizeShardWrite(owner ShardOwner, expectedShard uint32, requestToken uint64) error {
+	if err := ValidateShardOwner(owner); err != nil {
+		return err
+	}
+	if owner.ShardID != expectedShard {
+		return ErrInvalidShardConfiguration
+	}
+	return CheckFencing(owner.Token, requestToken)
 }

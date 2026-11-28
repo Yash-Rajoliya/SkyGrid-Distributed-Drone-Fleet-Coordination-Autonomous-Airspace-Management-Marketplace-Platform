@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 )
 
@@ -22,9 +23,13 @@ type Lease struct {
 }
 
 func (l Lease) ValidAt(now time.Time) bool {
-	return l.ResourceID != "" &&
-		l.OwnerID != "" &&
+	if now.IsZero() {
+		now = time.Now().UTC()
+	}
+	return strings.TrimSpace(l.ResourceID) != "" &&
+		strings.TrimSpace(l.OwnerID) != "" &&
 		l.Token > 0 &&
+		!l.ExpiresAt.IsZero() &&
 		now.Before(l.ExpiresAt)
 }
 
@@ -49,33 +54,79 @@ func (m *Manager) Acquire(
 	resourceID, ownerID string,
 	ttl time.Duration,
 ) (Lease, error) {
-	if m.store == nil {
+	if ctx == nil {
+		return Lease{}, errors.New("context must not be nil")
+	}
+	if err := ctx.Err(); err != nil {
+		return Lease{}, err
+	}
+	if m == nil || m.store == nil {
 		return Lease{}, errors.New("lease store is required")
 	}
-	if resourceID == "" || ownerID == "" || ttl <= 0 {
+	if strings.TrimSpace(resourceID) == "" || strings.TrimSpace(ownerID) == "" || ttl <= 0 {
 		return Lease{}, errors.New("resource, owner and positive TTL are required")
 	}
-	lease, err := m.store.Acquire(ctx, resourceID, ownerID, ttl, m.now().UTC())
+
+	nowFn := m.now
+	if nowFn == nil {
+		nowFn = time.Now
+	}
+	now := nowFn().UTC()
+
+	lease, err := m.store.Acquire(ctx, strings.TrimSpace(resourceID), strings.TrimSpace(ownerID), ttl, now)
 	if err != nil {
 		return Lease{}, fmt.Errorf("acquire lease: %w", err)
 	}
-	if !lease.ValidAt(m.now().UTC()) {
-		return Lease{}, errors.New("lease store returned invalid lease")
+	if !lease.ValidAt(nowFn().UTC()) {
+		return Lease{}, ErrLeaseExpired
 	}
 	return lease, nil
 }
 
 func (m *Manager) Renew(ctx context.Context, lease Lease, ttl time.Duration) (Lease, error) {
-	if !lease.ValidAt(m.now().UTC()) {
+	if ctx == nil {
+		return Lease{}, errors.New("context must not be nil")
+	}
+	if err := ctx.Err(); err != nil {
+		return Lease{}, err
+	}
+	if m == nil || m.store == nil {
+		return Lease{}, errors.New("lease store is required")
+	}
+	if ttl <= 0 {
+		return Lease{}, errors.New("positive TTL is required")
+	}
+
+	nowFn := m.now
+	if nowFn == nil {
+		nowFn = time.Now
+	}
+	now := nowFn().UTC()
+
+	if !lease.ValidAt(now) {
 		return Lease{}, ErrLeaseExpired
 	}
+
+	current, err := m.store.Current(ctx, lease.ResourceID)
+	if err == nil && current.Token != 0 {
+		if err := CheckFencing(current.Token, lease.Token); err != nil {
+			return Lease{}, err
+		}
+		if current.OwnerID != lease.OwnerID {
+			return Lease{}, ErrLeaseHeld
+		}
+		if !current.ValidAt(now) {
+			return Lease{}, ErrLeaseExpired
+		}
+	}
+
 	renewed, err := m.store.Renew(
 		ctx,
 		lease.ResourceID,
 		lease.OwnerID,
 		lease.Token,
 		ttl,
-		m.now().UTC(),
+		now,
 	)
 	if err != nil {
 		return Lease{}, fmt.Errorf("renew lease: %w", err)
@@ -83,12 +134,24 @@ func (m *Manager) Renew(ctx context.Context, lease Lease, ttl time.Duration) (Le
 	if renewed.Token != lease.Token {
 		return Lease{}, ErrFencingRejected
 	}
+	if !renewed.ValidAt(now) {
+		return Lease{}, ErrLeaseExpired
+	}
 	return renewed, nil
 }
 
 func (m *Manager) Release(ctx context.Context, lease Lease) error {
-	if m.store == nil {
+	if ctx == nil {
+		return errors.New("context must not be nil")
+	}
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	if m == nil || m.store == nil {
 		return errors.New("lease store is required")
+	}
+	if strings.TrimSpace(lease.ResourceID) == "" || strings.TrimSpace(lease.OwnerID) == "" || lease.Token == 0 {
+		return ErrFencingRejected
 	}
 	return m.store.Release(ctx, lease.ResourceID, lease.OwnerID, lease.Token)
 }
@@ -96,7 +159,7 @@ func (m *Manager) Release(ctx context.Context, lease Lease) error {
 // CheckFencing rejects stale owners. The destination must compare the token
 // against the persisted current token in the same transaction as the write.
 func CheckFencing(currentToken, requestToken uint64) error {
-	if requestToken == 0 || requestToken != currentToken {
+	if currentToken == 0 || requestToken == 0 || requestToken != currentToken {
 		return ErrFencingRejected
 	}
 	return nil

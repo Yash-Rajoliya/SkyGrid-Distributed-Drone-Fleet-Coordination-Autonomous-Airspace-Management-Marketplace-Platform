@@ -7,75 +7,66 @@ import (
 	"strings"
 	"time"
 
-	"github.com/google/uuid"
 	"github.com/Yash-Rajoliya/drone-fleet-coordination-airspace-marketplace/services/mission-orchestrator/internal/state"
 )
 
-var ErrInvalidMission = errors.New("invalid mission")
-
-type CreateRequest struct {
-	TenantID   string
-	RegionID   string
-	FleetID    string
-	CreatedBy  string
-	MissionType string
-	Mode       string
-	Priority   int
-	IdempotencyKey string
+type AssignmentValidator interface {
+	ValidateAssignment(ctx context.Context, mission state.Mission, droneID string) error
 }
 
-type Repository interface {
-	Create(ctx context.Context, mission state.Mission, idempotencyKey string) (state.Mission, bool, error)
-	Get(ctx context.Context, tenantID, missionID string) (state.Mission, error)
-	Save(ctx context.Context, mission state.Mission, expectedVersion int64) error
-}
-
-type Service struct {
-	repo Repository
-	now  func() time.Time
-}
-
-func NewService(repo Repository) *Service {
-	return &Service{repo: repo, now: time.Now}
-}
-
-func (s *Service) Create(ctx context.Context, req CreateRequest) (state.Mission, bool, error) {
-	if s.repo == nil {
-		return state.Mission{}, false, errors.New("mission repository is required")
+func Assign(
+	ctx context.Context,
+	repo Repository,
+	validator AssignmentValidator,
+	tenantID, missionID, droneID string,
+	expectedVersion int64,
+	now time.Time,
+) (state.Mission, error) {
+	if ctx == nil {
+		return state.Mission{}, errors.New("context must not be nil")
 	}
-	if strings.TrimSpace(req.TenantID) == "" ||
-		strings.TrimSpace(req.RegionID) == "" ||
-		strings.TrimSpace(req.FleetID) == "" ||
-		strings.TrimSpace(req.CreatedBy) == "" ||
-		strings.TrimSpace(req.IdempotencyKey) == "" {
-		return state.Mission{}, false, fmt.Errorf("%w: required field missing", ErrInvalidMission)
+	if err := ctx.Err(); err != nil {
+		return state.Mission{}, err
 	}
-	if req.Priority < 0 || req.Priority > 100 {
-		return state.Mission{}, false, fmt.Errorf("%w: priority must be 0..100", ErrInvalidMission)
+	if repo == nil || validator == nil {
+		return state.Mission{}, errors.New("repository and assignment validator are required")
 	}
-	if req.Mode != "HUMAN_CONTROLLED" &&
-		req.Mode != "SEMI_AUTONOMOUS" &&
-		req.Mode != "FULLY_AUTONOMOUS" {
-		return state.Mission{}, false, fmt.Errorf("%w: unsupported operation mode", ErrInvalidMission)
+	if strings.TrimSpace(tenantID) == "" ||
+		strings.TrimSpace(missionID) == "" ||
+		strings.TrimSpace(droneID) == "" {
+		return state.Mission{}, fmt.Errorf("%w: tenant_id, mission_id, and drone_id are required", ErrInvalidMission)
 	}
-	if strings.TrimSpace(req.MissionType) == "" {
-		return state.Mission{}, false, fmt.Errorf("%w: mission type is required", ErrInvalidMission)
+	if expectedVersion <= 0 {
+		return state.Mission{}, state.ErrVersionConflict
 	}
 
-	now := s.now().UTC()
-	m := state.Mission{
-		ID:        uuid.NewString(),
-		TenantID:  req.TenantID,
-		RegionID:  req.RegionID,
-		FleetID:   req.FleetID,
-		Status:    state.Created,
-		Version:   1,
-		UpdatedAt: now,
-	}
-
-	created, duplicate, err := s.repo.Create(ctx, m, req.IdempotencyKey)
+	m, err := repo.Get(ctx, tenantID, missionID)
 	if err != nil {
-		return state.Mission{}, false, fmt.Errorf("persist mission: %w", err)
+		return state.Mission{}, err
 	}
-	return created, duplicate, nil
+	if m.Version != expectedVersion {
+		return state.Mission{}, state.ErrVersionConflict
+	}
+	if m.Status == state.Assigned ||
+		m.Status == state.Starting ||
+		m.Status == state.Active ||
+		m.Status == state.Completed ||
+		m.Status == state.Cancelled {
+		return state.Mission{}, fmt.Errorf("cannot assign mission in %s state", m.Status)
+	}
+
+	if err := validator.ValidateAssignment(ctx, m, strings.TrimSpace(droneID)); err != nil {
+		return state.Mission{}, fmt.Errorf("assignment validation failed: %w", err)
+	}
+
+	if err := state.Transition(&m, expectedVersion, state.Assigned, now); err != nil {
+		return state.Mission{}, err
+	}
+	m.DroneID = strings.TrimSpace(droneID)
+
+	if err := repo.Save(ctx, m, expectedVersion); err != nil {
+		return state.Mission{}, fmt.Errorf("persist assignment: %w", err)
+	}
+
+	return m, nil
 }

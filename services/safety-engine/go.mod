@@ -1,0 +1,2 @@
+# PLACEHOLDER — services/safety-engine/go.mod
+# Replace this file with the implementation generated for this exact path. This is scaffolding only; no production logic is included.

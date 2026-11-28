@@ -1,5 +1,4 @@
-
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 export function HumanTakeoverPanel(props: {
   droneId: string;
@@ -11,8 +10,12 @@ export function HumanTakeoverPanel(props: {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
 
+  useEffect(() => {
+    setMessage("");
+  }, [props.droneId]);
+
   async function submit() {
-    if (reason.trim().length < 8 || busy || props.emergencyActive) return;
+    if (reason.trim().length < 8 || busy || props.emergencyActive || !props.droneId) return;
     setBusy(true);
     setMessage("");
     try {
@@ -21,20 +24,38 @@ export function HumanTakeoverPanel(props: {
       setReason("");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Request failed.");
-    } finally { setBusy(false); }
+    } finally {
+      setBusy(false);
+    }
   }
 
-  return <section className="panel">
-    <h2>Human takeover</h2>
-    <p>Drone: {props.droneId || "None selected"}</p>
-    <p>Authoritative state: <strong>{props.active ? "Active" : "Not active / unconfirmed"}</strong></p>
-    {props.emergencyActive && <p className="notice">Emergency active. Use the designated emergency procedure.</p>}
-    <label>Reason
-      <textarea value={reason} onChange={e => setReason(e.target.value)}
-        placeholder="Describe the operational reason" rows={3} />
-    </label>
-    <button className="danger" disabled={!props.droneId || busy || props.emergencyActive || reason.trim().length < 8}
-      onClick={submit}>{busy ? "Submitting…" : "Request human takeover"}</button>
-    {message && <p role="status">{message}</p>}
-  </section>;
+  return (
+    <section className="panel">
+      <h2>Human takeover</h2>
+      <p>Drone: {props.droneId || "None selected"}</p>
+      <p>
+        Authoritative state: <strong>{props.active ? "Active" : "Not active / unconfirmed"}</strong>
+      </p>
+      {props.emergencyActive && (
+        <p className="notice">Emergency active. Use the designated emergency procedure.</p>
+      )}
+      <label>
+        Reason
+        <textarea
+          value={reason}
+          onChange={e => setReason(e.target.value)}
+          placeholder="Describe the operational reason"
+          rows={3}
+        />
+      </label>
+      <button
+        className="danger"
+        disabled={!props.droneId || busy || props.emergencyActive || reason.trim().length < 8}
+        onClick={submit}
+      >
+        {busy ? "Submitting…" : "Request human takeover"}
+      </button>
+      {message && <p role="status">{message}</p>}
+    </section>
+  );
 }

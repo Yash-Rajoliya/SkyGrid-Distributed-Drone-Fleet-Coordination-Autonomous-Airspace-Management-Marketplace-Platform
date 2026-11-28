@@ -1,51 +1,52 @@
-"""CLI for generating synthetic mission workloads and scenarios."""
+"""CLI entrypoint for the mission workload generator."""
 
 from __future__ import annotations
 
 import argparse
+from dataclasses import asdict
 import json
+import os
+import sys
+from pathlib import Path
 
-try:
-    from .generator import MissionGenerator
-    from .scenarios import SCENARIOS
-except ImportError:
-    from generator import MissionGenerator
-    from scenarios import SCENARIOS
+CURRENT_DIR = Path(__file__).resolve().parent
+if str(CURRENT_DIR) not in sys.path:
+    sys.path.insert(0, str(CURRENT_DIR))
+
+from generator import generate_missions
+from scenarios import get_scenario
+from workloads import get_workload_profile
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--count", type=int, default=50)
-    parser.add_argument("--seed", type=int, default=42)
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="Generate simulated fleet missions.")
+    parser.add_argument(
+        "--workload",
+        default=os.getenv("SIM_MISSION_WORKLOAD", "steady_dispatch"),
+        help="Workload profile name",
+    )
     parser.add_argument(
         "--scenario",
-        choices=sorted(SCENARIOS),
-        default="normal_operations",
+        default=os.getenv("SIM_MISSION_SCENARIO", "urban_corridor_delivery"),
+        help="Mission scenario name",
     )
-    args = parser.parse_args()
-
-    if args.count < 0:
-        parser.error("--count cannot be negative")
-
-    missions = MissionGenerator(seed=args.seed).generate(
-        args.count,
-        scenario_name=args.scenario,
+    parser.add_argument(
+        "--count",
+        type=int,
+        default=None,
+        help="Optional override for mission count",
     )
-    scenario = SCENARIOS[args.scenario]
+    return parser.parse_args(argv)
 
-    print(json.dumps({
-        "generator": "mission-generator",
-        "seed": args.seed,
-        "scenario": {
-            "name": scenario.name,
-            "description": scenario.description,
-            "duration_seconds": scenario.duration_seconds,
-            "injected_conditions": list(scenario.injected_conditions),
-        },
-        "count": len(missions),
-        "missions": MissionGenerator.to_dicts(missions),
-    }, indent=2))
+
+def main(argv: list[str] | None = None) -> int:
+    args = parse_args(argv)
+    workload = get_workload_profile(args.workload)
+    scenario = get_scenario(args.scenario)
+    missions = generate_missions(workload, scenario, count_override=args.count)
+    print(json.dumps([asdict(m) for m in missions], indent=2))
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

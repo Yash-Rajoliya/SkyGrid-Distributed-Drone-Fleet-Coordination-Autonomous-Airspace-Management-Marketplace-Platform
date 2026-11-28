@@ -1,4 +1,4 @@
-"""Workload definitions for synthetic mission traffic."""
+"""Mission workload profiles for fleet simulation."""
 
 from __future__ import annotations
 
@@ -8,32 +8,57 @@ from dataclasses import dataclass
 @dataclass(frozen=True)
 class WorkloadProfile:
     name: str
-    missions_per_minute: int
-    average_waypoints: int
-    priority_weights: tuple[float, float, float, float]
-    description: str
+    mission_count: int
+    interval_seconds: float
+    default_priority: str
+    default_autonomy_mode: str
+    human_approval_required: bool = True
+    burst_multiplier: float = 1.0
 
 
-WORKLOADS: dict[str, WorkloadProfile] = {
-    "steady": WorkloadProfile(
-        name="steady",
-        missions_per_minute=100,
-        average_waypoints=5,
-        priority_weights=(0.10, 0.20, 0.55, 0.15),
-        description="Stable mission arrival rate",
+WORKLOAD_PROFILES: dict[str, WorkloadProfile] = {
+    "steady_dispatch": WorkloadProfile(
+        name="steady_dispatch",
+        mission_count=10,
+        interval_seconds=15.0,
+        default_priority="normal",
+        default_autonomy_mode="semi_autonomous",
+        human_approval_required=True,
+        burst_multiplier=1.0,
     ),
-    "peak": WorkloadProfile(
-        name="peak",
-        missions_per_minute=1000,
-        average_waypoints=8,
-        priority_weights=(0.15, 0.25, 0.45, 0.15),
-        description="Peak-hour arrival surge",
+    "peak_burst": WorkloadProfile(
+        name="peak_burst",
+        mission_count=30,
+        interval_seconds=2.5,
+        default_priority="high",
+        default_autonomy_mode="semi_autonomous",
+        human_approval_required=True,
+        burst_multiplier=3.0,
     ),
-    "emergency_surge": WorkloadProfile(
-        name="emergency_surge",
-        missions_per_minute=500,
-        average_waypoints=4,
-        priority_weights=(0.60, 0.25, 0.10, 0.05),
-        description="Synthetic high-priority mission surge",
+    "high_priority_mix": WorkloadProfile(
+        name="high_priority_mix",
+        mission_count=15,
+        interval_seconds=5.0,
+        default_priority="critical",
+        default_autonomy_mode="human_controlled",
+        human_approval_required=True,
+        burst_multiplier=1.5,
+    ),
+    "degraded_weather": WorkloadProfile(
+        name="degraded_weather",
+        mission_count=8,
+        interval_seconds=10.0,
+        default_priority="high",
+        default_autonomy_mode="human_controlled",
+        human_approval_required=True,
+        burst_multiplier=1.0,
     ),
 }
+
+
+def get_workload_profile(name: str) -> WorkloadProfile:
+    key = name.strip().lower()
+    if key not in WORKLOAD_PROFILES:
+        available = ", ".join(sorted(WORKLOAD_PROFILES))
+        raise ValueError(f"unknown workload profile '{name}'; expected one of: {available}")
+    return WORKLOAD_PROFILES[key]

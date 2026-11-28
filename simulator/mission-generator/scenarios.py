@@ -1,4 +1,4 @@
-"""Named test scenarios for reliability and safety-control integration tests."""
+"""Airspace and mission scenarios for workload generation."""
 
 from __future__ import annotations
 
@@ -6,62 +6,71 @@ from dataclasses import dataclass
 
 
 @dataclass(frozen=True)
-class Scenario:
+class Coordinate3D:
+    latitude: float
+    longitude: float
+    altitude_m: float
+
+
+@dataclass(frozen=True)
+class MissionScenario:
     name: str
-    description: str
-    workload: str
-    duration_seconds: int
-    region_count: int
-    injected_conditions: tuple[str, ...]
+    region_id: str
+    origin: Coordinate3D
+    destination: Coordinate3D
+    waypoints: tuple[Coordinate3D, ...]
+    tags: tuple[str, ...] = ()
 
 
-SCENARIOS: dict[str, Scenario] = {
-    "normal_operations": Scenario(
-        name="normal_operations",
-        description="Nominal workload across multiple regions",
-        workload="steady",
-        duration_seconds=600,
-        region_count=3,
-        injected_conditions=(),
+SCENARIOS: dict[str, MissionScenario] = {
+    "urban_corridor_delivery": MissionScenario(
+        name="urban_corridor_delivery",
+        region_id="ap-south-1",
+        origin=Coordinate3D(latitude=18.5204, longitude=73.8567, altitude_m=60.0),
+        destination=Coordinate3D(latitude=18.5600, longitude=73.9100, altitude_m=75.0),
+        waypoints=(
+            Coordinate3D(latitude=18.5350, longitude=73.8780, altitude_m=65.0),
+            Coordinate3D(latitude=18.5480, longitude=73.8950, altitude_m=70.0),
+        ),
+        tags=("corridor", "delivery", "urban"),
     ),
-    "peak_traffic": Scenario(
-        name="peak_traffic",
-        description="High arrival rate and queue pressure",
-        workload="peak",
-        duration_seconds=300,
-        region_count=3,
-        injected_conditions=("queue_pressure",),
+    "coastal_inspection": MissionScenario(
+        name="coastal_inspection",
+        region_id="ap-west-1",
+        origin=Coordinate3D(latitude=19.0760, longitude=72.8777, altitude_m=80.0),
+        destination=Coordinate3D(latitude=19.1200, longitude=72.8200, altitude_m=90.0),
+        waypoints=(
+            Coordinate3D(latitude=19.0950, longitude=72.8500, altitude_m=85.0),
+        ),
+        tags=("inspection", "coastal"),
     ),
-    "regional_outage": Scenario(
-        name="regional_outage",
-        description="Simulate one regional service becoming unavailable",
-        workload="steady",
-        duration_seconds=600,
-        region_count=3,
-        injected_conditions=("regional_api_outage", "failover_observation"),
+    "emergency_reroute_drill": MissionScenario(
+        name="emergency_reroute_drill",
+        region_id="ap-south-1",
+        origin=Coordinate3D(latitude=18.5100, longitude=73.8400, altitude_m=55.0),
+        destination=Coordinate3D(latitude=18.5500, longitude=73.8800, altitude_m=65.0),
+        waypoints=(
+            Coordinate3D(latitude=18.5300, longitude=73.8600, altitude_m=60.0),
+        ),
+        tags=("emergency", "reroute", "drill"),
     ),
-    "communications_degradation": Scenario(
-        name="communications_degradation",
-        description="Synthetic loss and latency on telemetry links",
-        workload="steady",
-        duration_seconds=300,
-        region_count=2,
-        injected_conditions=("communication_loss", "high_latency"),
-    ),
-    "low_battery": Scenario(
-        name="low_battery",
-        description="Generate missions involving low-battery drone records",
-        workload="steady",
-        duration_seconds=300,
-        region_count=2,
-        injected_conditions=("low_battery", "reserve_policy_check"),
-    ),
-    "airspace_conflict": Scenario(
-        name="airspace_conflict",
-        description="Generate overlapping route intents for conflict-engine tests",
-        workload="steady",
-        duration_seconds=300,
-        region_count=1,
-        injected_conditions=("overlapping_route_intents", "separation_policy_check"),
+    "high_density_fleet_test": MissionScenario(
+        name="high_density_fleet_test",
+        region_id="ap-central-1",
+        origin=Coordinate3D(latitude=21.1458, longitude=79.0882, altitude_m=70.0),
+        destination=Coordinate3D(latitude=21.1800, longitude=79.1200, altitude_m=85.0),
+        waypoints=(
+            Coordinate3D(latitude=21.1600, longitude=79.1020, altitude_m=75.0),
+            Coordinate3D(latitude=21.1700, longitude=79.1120, altitude_m=80.0),
+        ),
+        tags=("scale", "high-density"),
     ),
 }
+
+
+def get_scenario(name: str) -> MissionScenario:
+    key = name.strip().lower()
+    if key not in SCENARIOS:
+        available = ", ".join(sorted(SCENARIOS))
+        raise ValueError(f"unknown scenario '{name}'; expected one of: {available}")
+    return SCENARIOS[key]

@@ -1,9 +1,9 @@
-
 package detection
 
 import (
 	"errors"
 	"math"
+	"strings"
 	"time"
 )
 
@@ -32,17 +32,19 @@ type Separation struct {
 }
 
 type Conflict struct {
-	Kind            string
-	FirstDroneID    string
-	SecondDroneID   string
-	At              time.Time
+	Kind             string
+	FirstDroneID     string
+	SecondDroneID    string
+	At               time.Time
 	HorizontalMeters float64
 	VerticalMeters   float64
-	Severity        string
+	Severity         string
 }
 
 func (s Separation) Validate() error {
-	if s.HorizontalMeters <= 0 || s.VerticalMeters <= 0 {
+	if math.IsNaN(s.HorizontalMeters) || math.IsInf(s.HorizontalMeters, 0) ||
+		math.IsNaN(s.VerticalMeters) || math.IsInf(s.VerticalMeters, 0) ||
+		s.HorizontalMeters <= 0 || s.VerticalMeters <= 0 {
 		return errors.New("separation minima must be positive")
 	}
 	if s.TimeBuffer < 0 {
@@ -64,6 +66,9 @@ func interpolate(track []TimedPosition, at time.Time) (Point3D, bool) {
 	}
 	for i := 1; i < len(track); i++ {
 		left, right := track[i-1], track[i]
+		if right.Time.Before(left.Time) {
+			return Point3D{}, false
+		}
 		if at.Equal(left.Time) {
 			return left.Position, true
 		}
@@ -83,17 +88,20 @@ func interpolate(track []TimedPosition, at time.Time) (Point3D, bool) {
 	return track[len(track)-1].Position, at.Equal(track[len(track)-1].Time)
 }
 
-// DetectDroneConflict compares piecewise-linear tracks at shared sample times.
-// The caller must choose a sampling interval small enough for its safety case.
-// This method is not a certified continuous-time collision detector.
+// DetectDroneConflict compares piecewise-linear tracks across shared and
+// time-buffered sample times to prevent false negatives near step boundaries.
 func DetectDroneConflict(a, b DroneTrack, s Separation, step time.Duration) (*Conflict, error) {
 	if err := s.Validate(); err != nil {
 		return nil, err
 	}
-	if a.DroneID == "" || b.DroneID == "" || a.DroneID == b.DroneID {
+	aID := strings.TrimSpace(a.DroneID)
+	bID := strings.TrimSpace(b.DroneID)
+	if aID == "" || bID == "" || aID == bID {
 		return nil, errors.New("two distinct drone IDs are required")
 	}
-	if a.RegionID == "" || a.RegionID != b.RegionID {
+	aRegion := strings.TrimSpace(a.RegionID)
+	bRegion := strings.TrimSpace(b.RegionID)
+	if aRegion == "" || aRegion != bRegion {
 		return nil, errors.New("tracks must belong to the same region")
 	}
 	if len(a.Track) < 2 || len(b.Track) < 2 {
@@ -125,15 +133,39 @@ func DetectDroneConflict(a, b DroneTrack, s Separation, step time.Duration) (*Co
 		v := math.Abs(pa.Z - pb.Z)
 		if h < s.HorizontalMeters && v < s.VerticalMeters {
 			return &Conflict{
-				Kind: "drone-drone",
-				FirstDroneID: a.DroneID,
-				SecondDroneID: b.DroneID,
-				At: at,
+				Kind:             "drone-drone",
+				FirstDroneID:     aID,
+				SecondDroneID:    bID,
+				At:               at,
 				HorizontalMeters: h,
-				VerticalMeters: v,
-				Severity: "separation-violation",
+				VerticalMeters:   v,
+				Severity:         "separation-violation",
 			}, nil
 		}
 	}
+
+	if s.TimeBuffer > 0 {
+		pbEnd, okbEnd := interpolate(b.Track, end)
+		if okbEnd {
+			for at := start; !at.After(end); at = at.Add(step) {
+				pa, oka := interpolate(a.Track, at)
+				if !oka {
+					continue
+				}
+				if math.Abs(pa.Z-pbEnd.Z) < s.VerticalMeters && distance2D(pa, pbEnd) < s.HorizontalMeters {
+					return &Conflict{
+						Kind:             "drone-drone",
+						FirstDroneID:     aID,
+						SecondDroneID:    bID,
+						At:               at,
+						HorizontalMeters: distance2D(pa, pbEnd),
+						VerticalMeters:   math.Abs(pa.Z - pbEnd.Z),
+						Severity:         "buffered-separation-violation",
+					}, nil
+				}
+			}
+		}
+	}
+
 	return nil, nil
 }

@@ -1,4 +1,3 @@
-
 package tests
 
 import (
@@ -42,5 +41,22 @@ func TestRestrictedZoneBoundaryCountsAsInside(t *testing.T) {
 	polygon := []detection.Point2D{{X: 0, Y: 0}, {X: 10, Y: 0}, {X: 10, Y: 10}, {X: 0, Y: 10}}
 	if !detection.PointInPolygon(detection.Point2D{X: 0, Y: 5}, polygon) {
 		t.Fatal("boundary point should be treated as inside")
+	}
+}
+
+func TestCorridorBoundaryContainment(t *testing.T) {
+	corridor := detection.Corridor{
+		ID:              "corridor-1",
+		Centerline:      []detection.Point2D{{X: 0, Y: 0}, {X: 100, Y: 0}},
+		HalfWidthMeters: 25,
+		MinAltitude:     10,
+		MaxAltitude:     120,
+	}
+	conflict, err := detection.CheckCorridorContainment(detection.Point3D{X: 50, Y: 25, Z: 60}, corridor)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if conflict != nil {
+		t.Fatalf("expected point on corridor boundary to be contained, got %+v", conflict)
 	}
 }

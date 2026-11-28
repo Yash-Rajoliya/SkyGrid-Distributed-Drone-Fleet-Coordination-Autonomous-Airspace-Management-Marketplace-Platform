@@ -2,27 +2,30 @@ package policies
 
 import (
 	"errors"
+	"math"
 	"time"
 )
 
 type EscalationInput struct {
-	Confidence               float64
-	TelemetryAge             time.Duration
-	WeatherAge               time.Duration
+	Confidence                float64
+	TelemetryAge              time.Duration
+	WeatherAge                time.Duration
 	PositionUncertaintyMeters float64
-	BatteryPercent           float64
-	ConflictDetected         bool
-	SafetyViolation          bool
-	HumanRequestedTakeover   bool
-	PlannerError             bool
+	BatteryPercent            float64
+	ConflictDetected          bool
+	SafetyViolation           bool
+	HumanRequestedTakeover    bool
+	PlannerError              bool
+	EscalationCount           int
+	MaxEscalations            int
 }
 
 type EscalationPolicy struct {
-	MinimumConfidence        float64
-	MaxTelemetryAge          time.Duration
-	MaxWeatherAge            time.Duration
-	MaxPositionUncertaintyM  float64
-	MinimumBatteryPercent    float64
+	MinimumConfidence       float64
+	MaxTelemetryAge         time.Duration
+	MaxWeatherAge           time.Duration
+	MaxPositionUncertaintyM float64
+	MinimumBatteryPercent   float64
 }
 
 type EscalationResult struct {
@@ -31,17 +34,31 @@ type EscalationResult struct {
 }
 
 func (p EscalationPolicy) Evaluate(in EscalationInput) (EscalationResult, error) {
-	if p.MinimumConfidence < 0 || p.MinimumConfidence > 1 ||
+	if math.IsNaN(p.MinimumConfidence) || math.IsInf(p.MinimumConfidence, 0) ||
+		p.MinimumConfidence < 0 || p.MinimumConfidence > 1 ||
 		p.MaxTelemetryAge <= 0 || p.MaxWeatherAge <= 0 ||
+		math.IsNaN(p.MaxPositionUncertaintyM) || math.IsInf(p.MaxPositionUncertaintyM, 0) ||
 		p.MaxPositionUncertaintyM <= 0 ||
+		math.IsNaN(p.MinimumBatteryPercent) || math.IsInf(p.MinimumBatteryPercent, 0) ||
 		p.MinimumBatteryPercent < 0 || p.MinimumBatteryPercent > 100 {
 		return EscalationResult{}, errors.New("invalid escalation policy configuration")
 	}
-	if in.Confidence < 0 || in.Confidence > 1 ||
+	if math.IsNaN(in.Confidence) || math.IsInf(in.Confidence, 0) ||
+		in.Confidence < 0 || in.Confidence > 1 ||
+		math.IsNaN(in.BatteryPercent) || math.IsInf(in.BatteryPercent, 0) ||
 		in.BatteryPercent < 0 || in.BatteryPercent > 100 ||
+		math.IsNaN(in.PositionUncertaintyMeters) || math.IsInf(in.PositionUncertaintyMeters, 0) ||
 		in.TelemetryAge < 0 || in.WeatherAge < 0 ||
-		in.PositionUncertaintyMeters < 0 {
+		in.PositionUncertaintyMeters < 0 || in.EscalationCount < 0 {
 		return EscalationResult{}, errors.New("invalid escalation input")
+	}
+
+	maxEsc := in.MaxEscalations
+	if maxEsc <= 0 {
+		maxEsc = 3
+	}
+	if in.EscalationCount >= maxEsc {
+		return EscalationResult{Required: false, Reasons: nil}, nil
 	}
 
 	var reasons []string

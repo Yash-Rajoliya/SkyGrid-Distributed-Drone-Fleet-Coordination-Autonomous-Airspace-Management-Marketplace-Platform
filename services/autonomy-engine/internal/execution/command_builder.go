@@ -3,6 +3,7 @@ package execution
 import (
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -20,36 +21,39 @@ const (
 )
 
 type ProposedCommand struct {
-	ID          string
-	TenantID    string
-	RegionID    string
-	MissionID   string
-	DroneID     string
-	Kind        CommandKind
-	Reason      string
-	Sequence    uint64
-	CreatedAt   time.Time
-	ExpiresAt   time.Time
-	DecisionID  string
-	ModelID     string
+	ID           string
+	TenantID     string
+	RegionID     string
+	MissionID    string
+	DroneID      string
+	Kind         CommandKind
+	Reason       string
+	Sequence     uint64
+	CreatedAt    time.Time
+	ExpiresAt    time.Time
+	DecisionID   string
+	ModelID      string
 	ModelVersion string
 }
 
 type BuildInput struct {
-	Decision       decision.Decision
-	Sequence       uint64
-	TTL             time.Duration
-	HumanTakeover   bool
-	SafetyHold      bool
-	LeaseToken      uint64
-	Now             time.Time
+	Decision      decision.Decision
+	Sequence      uint64
+	TTL           time.Duration
+	HumanTakeover bool
+	SafetyHold    bool
+	LeaseToken    uint64
+	Now           time.Time
 }
 
 func BuildCommand(in BuildInput) (ProposedCommand, error) {
 	d := in.Decision
 
-	if d.ID == "" || d.TenantID == "" || d.RegionID == "" ||
-		d.MissionID == "" || d.DroneID == "" {
+	if strings.TrimSpace(d.ID) == "" ||
+		strings.TrimSpace(d.TenantID) == "" ||
+		strings.TrimSpace(d.RegionID) == "" ||
+		strings.TrimSpace(d.MissionID) == "" ||
+		strings.TrimSpace(d.DroneID) == "" {
 		return ProposedCommand{}, errors.New("decision identity fields are required")
 	}
 	if in.Sequence == 0 || in.LeaseToken == 0 {
@@ -61,7 +65,7 @@ func BuildCommand(in BuildInput) (ProposedCommand, error) {
 	if in.HumanTakeover || in.SafetyHold {
 		return ProposedCommand{}, errors.New("command creation blocked by takeover or safety hold")
 	}
-	if d.RequiresSafetyValidation != true {
+	if !d.RequiresSafetyValidation {
 		return ProposedCommand{}, errors.New("decision is missing mandatory safety-validation requirement")
 	}
 	if d.RequiresHumanApproval {

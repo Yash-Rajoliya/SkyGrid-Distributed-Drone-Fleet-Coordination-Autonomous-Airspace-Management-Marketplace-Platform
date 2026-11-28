@@ -4,23 +4,24 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 )
 
 var ErrExecutionBlocked = errors.New("autonomous execution blocked")
 
 type Authorization struct {
-	Authorized       bool
-	AuthorizedAt     time.Time
-	ExpiresAt        time.Time
-	LeaseToken       uint64
-	PolicyVersion    string
-	AuthorizationID  string
+	Authorized      bool
+	AuthorizedAt    time.Time
+	ExpiresAt       time.Time
+	LeaseToken      uint64
+	PolicyVersion   string
+	AuthorizationID string
 }
 
 type SafetyResult struct {
-	Allowed      bool
-	Reason       string
+	Allowed       bool
+	Reason        string
 	SafetyVersion string
 }
 
@@ -51,16 +52,29 @@ func NewExecutor(gate Gate, sender Sender, state State) *Executor {
 }
 
 func (e *Executor) Execute(ctx context.Context, command ProposedCommand) error {
-	if e.gate == nil || e.sender == nil || e.state == nil {
+	if ctx == nil {
+		return errors.New("context must not be nil")
+	}
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	if e == nil || e.gate == nil || e.sender == nil || e.state == nil {
 		return errors.New("gate, sender and state dependencies are required")
 	}
 
-	now := e.now().UTC()
-	if command.ID == "" || command.MissionID == "" ||
-		command.DroneID == "" || command.Sequence == 0 {
+	nowFn := e.now
+	if nowFn == nil {
+		nowFn = time.Now
+	}
+	now := nowFn().UTC()
+
+	if strings.TrimSpace(command.ID) == "" ||
+		strings.TrimSpace(command.MissionID) == "" ||
+		strings.TrimSpace(command.DroneID) == "" ||
+		command.Sequence == 0 {
 		return errors.New("invalid command")
 	}
-	if !now.Before(command.ExpiresAt) || command.ExpiresAt.Before(command.CreatedAt) {
+	if command.ExpiresAt.IsZero() || !now.Before(command.ExpiresAt) || command.ExpiresAt.Before(command.CreatedAt) {
 		return errors.New("command expired or has invalid timestamps")
 	}
 
@@ -85,9 +99,10 @@ func (e *Executor) Execute(ctx context.Context, command ProposedCommand) error {
 		return fmt.Errorf("authorize command: %w", err)
 	}
 	if !authorization.Authorized ||
-		authorization.AuthorizationID == "" ||
-		authorization.PolicyVersion == "" ||
+		strings.TrimSpace(authorization.AuthorizationID) == "" ||
+		strings.TrimSpace(authorization.PolicyVersion) == "" ||
 		authorization.LeaseToken == 0 ||
+		authorization.ExpiresAt.IsZero() ||
 		!now.Before(authorization.ExpiresAt) {
 		return fmt.Errorf("%w: invalid or expired authorization", ErrExecutionBlocked)
 	}
@@ -96,7 +111,7 @@ func (e *Executor) Execute(ctx context.Context, command ProposedCommand) error {
 	if err != nil {
 		return fmt.Errorf("safety validation failed: %w", err)
 	}
-	if !safety.Allowed || safety.SafetyVersion == "" {
+	if !safety.Allowed || strings.TrimSpace(safety.SafetyVersion) == "" {
 		return fmt.Errorf("%w: %s", ErrExecutionBlocked, safety.Reason)
 	}
 

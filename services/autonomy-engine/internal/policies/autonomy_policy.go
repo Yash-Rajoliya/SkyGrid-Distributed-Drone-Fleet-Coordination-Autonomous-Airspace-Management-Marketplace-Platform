@@ -3,6 +3,7 @@ package policies
 import (
 	"context"
 	"errors"
+	"strings"
 
 	"github.com/Yash-Rajoliya/drone-fleet-coordination-airspace-marketplace/services/autonomy-engine/internal/decision"
 )
@@ -14,10 +15,10 @@ type Result struct {
 }
 
 type AutonomyPolicy struct {
-	Version             string
-	AllowSemiAutonomous bool
-	AllowFullyAutonomous bool
-	MinimumBatteryPercent float64
+	Version                     string
+	AllowSemiAutonomous         bool
+	AllowFullyAutonomous        bool
+	MinimumBatteryPercent       float64
 	RequireHealthyCommunication bool
 }
 
@@ -26,7 +27,7 @@ func (p AutonomyPolicy) Evaluate(
 	mission decision.MissionContext,
 	proposal decision.Proposal,
 ) (Result, error) {
-	if p.Version == "" {
+	if strings.TrimSpace(p.Version) == "" {
 		return Result{}, errors.New("policy version is required")
 	}
 
@@ -59,6 +60,9 @@ func (p AutonomyPolicy) Evaluate(
 	case decision.ModeSemiAutonomous:
 		if !p.AllowSemiAutonomous {
 			return deny("semi-autonomous mode disabled by policy")
+		}
+		if proposal.Kind == decision.DecisionContinue || proposal.Kind == decision.DecisionReplan {
+			return deny("semi-autonomous mode requires human approval for continue/replan")
 		}
 	case decision.ModeFullyAutonomous:
 		if !p.AllowFullyAutonomous {

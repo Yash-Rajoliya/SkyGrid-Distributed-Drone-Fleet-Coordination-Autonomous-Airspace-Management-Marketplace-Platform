@@ -3,6 +3,7 @@ package decision
 import (
 	"errors"
 	"math"
+	"strings"
 	"time"
 )
 
@@ -15,30 +16,35 @@ const (
 )
 
 type MissionContext struct {
-	TenantID          string
-	RegionID          string
-	MissionID         string
-	DroneID           string
-	FleetID           string
-	Mode              OperationMode
-	MissionStatus     string
-	CurrentLatitude   float64
-	CurrentLongitude  float64
-	AltitudeMeters    float64
-	BatteryPercent    float64
-	TelemetryObserved time.Time
-	WeatherObserved   time.Time
+	TenantID                  string
+	RegionID                  string
+	MissionID                 string
+	DroneID                   string
+	FleetID                   string
+	Mode                      OperationMode
+	MissionStatus             string
+	CurrentLatitude           float64
+	CurrentLongitude          float64
+	AltitudeMeters            float64
+	BatteryPercent            float64
+	TelemetryObserved         time.Time
+	WeatherObserved           time.Time
 	PositionUncertaintyMeters float64
-	HumanTakeover     bool
-	SafetyHold        bool
-	GeofenceClear     bool
-	AirspaceReserved  bool
-	CommunicationHealthy bool
+	HumanTakeover             bool
+	SafetyHold                bool
+	GeofenceClear             bool
+	AirspaceReserved          bool
+	CommunicationHealthy      bool
+	EscalationCount           int
+	MaxEscalations            int
 }
 
 func (c MissionContext) Validate(now time.Time, maxTelemetryAge, maxWeatherAge time.Duration) error {
-	if c.TenantID == "" || c.RegionID == "" || c.MissionID == "" ||
-		c.DroneID == "" || c.FleetID == "" {
+	if strings.TrimSpace(c.TenantID) == "" ||
+		strings.TrimSpace(c.RegionID) == "" ||
+		strings.TrimSpace(c.MissionID) == "" ||
+		strings.TrimSpace(c.DroneID) == "" ||
+		strings.TrimSpace(c.FleetID) == "" {
 		return errors.New("tenant, region, mission, drone and fleet are required")
 	}
 
@@ -62,16 +68,30 @@ func (c MissionContext) Validate(now time.Time, maxTelemetryAge, maxWeatherAge t
 	if !finite(c.PositionUncertaintyMeters) || c.PositionUncertaintyMeters < 0 {
 		return errors.New("invalid position uncertainty")
 	}
+	if c.EscalationCount < 0 || c.MaxEscalations < 0 {
+		return errors.New("invalid escalation counters")
+	}
 
-	if c.TelemetryObserved.IsZero() || c.TelemetryObserved.After(now) ||
+	if now.IsZero() {
+		return errors.New("current time is required")
+	}
+	if c.TelemetryObserved.IsZero() || c.TelemetryObserved.After(now.Add(time.Second)) ||
 		now.Sub(c.TelemetryObserved) > maxTelemetryAge {
 		return errors.New("telemetry is stale")
 	}
-	if c.WeatherObserved.IsZero() || c.WeatherObserved.After(now) ||
+	if c.WeatherObserved.IsZero() || c.WeatherObserved.After(now.Add(time.Second)) ||
 		now.Sub(c.WeatherObserved) > maxWeatherAge {
 		return errors.New("weather data is stale")
 	}
 	return nil
+}
+
+func (c MissionContext) EscalationLimitReached() bool {
+	limit := c.MaxEscalations
+	if limit <= 0 {
+		limit = 3
+	}
+	return c.EscalationCount >= limit
 }
 
 func finite(v float64) bool {

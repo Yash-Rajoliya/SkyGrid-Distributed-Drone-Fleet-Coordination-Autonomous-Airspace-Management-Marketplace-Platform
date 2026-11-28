@@ -7,12 +7,17 @@ import (
 
 var ErrInvalidConfidence = errors.New("invalid decision confidence")
 
+const (
+	DefaultSemiAutonomousConfidenceThreshold  = 0.80
+	DefaultFullyAutonomousConfidenceThreshold = 0.90
+)
+
 type Confidence struct {
-	Model        float64
-	Telemetry    float64
-	Weather      float64
-	Route        float64
-	Policy       float64
+	Model     float64
+	Telemetry float64
+	Weather   float64
+	Route     float64
+	Policy    float64
 }
 
 func (c Confidence) Validate() error {
@@ -39,4 +44,15 @@ func (c Confidence) Aggregate() (float64, error) {
 		}
 	}
 	return result, nil
+}
+
+func (c Confidence) MeetsThreshold(threshold float64) (bool, error) {
+	if math.IsNaN(threshold) || math.IsInf(threshold, 0) || threshold < 0 || threshold > 1 {
+		return false, ErrInvalidConfidence
+	}
+	agg, err := c.Aggregate()
+	if err != nil {
+		return false, err
+	}
+	return agg >= threshold, nil
 }

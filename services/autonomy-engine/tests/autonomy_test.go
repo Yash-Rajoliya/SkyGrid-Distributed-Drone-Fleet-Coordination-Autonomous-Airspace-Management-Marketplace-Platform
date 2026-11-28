@@ -40,7 +40,7 @@ func validContext(now time.Time) decision.MissionContext {
 		CurrentLatitude: 12.9, CurrentLongitude: 77.6,
 		AltitudeMeters: 80, BatteryPercent: 90,
 		TelemetryObserved: now.Add(-time.Second),
-		WeatherObserved: now.Add(-time.Second),
+		WeatherObserved:   now.Add(-time.Second),
 		PositionUncertaintyMeters: 1,
 		GeofenceClear: true, AirspaceReserved: true, CommunicationHealthy: true,
 	}
@@ -48,7 +48,7 @@ func validContext(now time.Time) decision.MissionContext {
 
 func validProposal() decision.Proposal {
 	return decision.Proposal{
-		Kind: decision.DecisionContinue,
+		Kind:   decision.DecisionContinue,
 		Reason: "route remains valid",
 		Confidence: decision.Confidence{
 			Model: 0.99, Telemetry: 0.99, Weather: 0.98, Route: 0.99, Policy: 1,
@@ -60,9 +60,9 @@ func validProposal() decision.Proposal {
 func TestDecisionRequiresPolicyAndSafetyValidation(t *testing.T) {
 	now := time.Now().UTC()
 	policy := policies.AutonomyPolicy{
-		Version: "policy-v1",
-		AllowFullyAutonomous: true,
-		MinimumBatteryPercent: 15,
+		Version:                     "policy-v1",
+		AllowFullyAutonomous:        true,
+		MinimumBatteryPercent:       15,
 		RequireHealthyCommunication: true,
 	}
 
@@ -140,5 +140,38 @@ func TestDecisionRejectsStaleTelemetry(t *testing.T) {
 
 	if _, err := engine.Decide(context.Background(), m); err == nil {
 		t.Fatal("expected stale telemetry to be rejected")
+	}
+}
+
+func TestDecisionEscalatesOnLowConfidenceAndPreventsLoop(t *testing.T) {
+	now := time.Now().UTC()
+	m := validContext(now)
+	prop := validProposal()
+	prop.Confidence.Telemetry = 0.65
+
+	engine := decision.NewEngine(
+		plannerStub{proposal: prop},
+		policies.AutonomyPolicy{
+			Version:              "policy-v1",
+			AllowFullyAutonomous: true,
+		},
+	)
+
+	escalated, err := engine.Decide(context.Background(), m)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if escalated.Kind != decision.DecisionEscalate {
+		t.Fatalf("expected DecisionEscalate, got %s", escalated.Kind)
+	}
+
+	m.EscalationCount = 3
+	m.MaxEscalations = 3
+	fallback, err := engine.Decide(context.Background(), m)
+	if err != nil {
+		t.Fatalf("unexpected fallback error: %v", err)
+	}
+	if fallback.Kind != decision.DecisionReturnHome {
+		t.Fatalf("expected deterministic fallback DecisionReturnHome after max escalations, got %s", fallback.Kind)
 	}
 }

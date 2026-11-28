@@ -1,4 +1,3 @@
-
 """Optional reinforcement-learning candidate adapter.
 
 The model may propose candidates only. Its output is revalidated by deterministic

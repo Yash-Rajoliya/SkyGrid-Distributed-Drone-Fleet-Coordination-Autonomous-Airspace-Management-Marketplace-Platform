@@ -1,19 +1,26 @@
-
 """Regional planning policy with explicit region-scoped request validation."""
 
 from dataclasses import replace
 
-from planner import BaselinePlanner, PlanningRequest, PlanningResult, PlanningError
+from planner import (
+    BaselinePlanner,
+    PlanningError,
+    PlanningRequest,
+    PlanningResult,
+    validate_request,
+)
 
 
 class RegionalPlanner:
     VERSION = "regional-1.0"
 
     def __init__(self, allowed_regions: set[str]) -> None:
-        self._allowed_regions = frozenset(allowed_regions)
+        self._allowed_regions = frozenset(r.strip() for r in allowed_regions if r.strip())
 
     def plan(self, request: PlanningRequest) -> PlanningResult:
-        if not request.region_id or request.region_id not in self._allowed_regions:
+        validate_request(request)
+        region = request.region_id.strip()
+        if not region or region not in self._allowed_regions:
             raise PlanningError("request region is not served by this planner instance")
         result = BaselinePlanner().plan(request)
         return replace(result, planner_version=self.VERSION)

@@ -1,4 +1,3 @@
-
 """Shared planner models and safe-by-default orchestration."""
 
 from __future__ import annotations

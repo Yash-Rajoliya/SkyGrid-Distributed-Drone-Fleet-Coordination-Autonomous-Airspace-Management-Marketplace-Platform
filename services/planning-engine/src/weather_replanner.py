@@ -1,4 +1,3 @@
-
 """Weather-driven replanning policy.
 
 Weather data must be sourced from a trusted, timestamped provider by the caller.
@@ -9,7 +8,7 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 import math
 
-from planner import PlanningRequest, PlanningResult, BaselinePlanner, PlanningError
+from planner import BaselinePlanner, PlanningError, PlanningRequest, PlanningResult, validate_request
 
 
 @dataclass(frozen=True)
@@ -23,12 +22,21 @@ class WeatherAssessment:
     max_allowed_precipitation_mm_per_hour: float
 
 
-def assess_weather(weather: WeatherAssessment, now_s: float, max_age_s: float) -> tuple[bool, str]:
+def assess_weather(
+    weather: WeatherAssessment,
+    now_s: float,
+    max_age_s: float,
+) -> tuple[bool, str]:
     values = (
-        weather.observed_at_s, weather.max_wind_mps,
-        weather.precipitation_mm_per_hour, weather.visibility_m,
-        weather.max_allowed_wind_mps, weather.min_allowed_visibility_m,
-        weather.max_allowed_precipitation_mm_per_hour, now_s, max_age_s,
+        weather.observed_at_s,
+        weather.max_wind_mps,
+        weather.precipitation_mm_per_hour,
+        weather.visibility_m,
+        weather.max_allowed_wind_mps,
+        weather.min_allowed_visibility_m,
+        weather.max_allowed_precipitation_mm_per_hour,
+        now_s,
+        max_age_s,
     )
     if not all(math.isfinite(value) for value in values):
         raise ValueError("weather assessment values must be finite")
@@ -38,7 +46,11 @@ def assess_weather(weather: WeatherAssessment, now_s: float, max_age_s: float) -
         return False, "weather observation is from the future"
     if now_s - weather.observed_at_s > max_age_s:
         return False, "weather data is stale"
-    if weather.max_wind_mps < 0 or weather.precipitation_mm_per_hour < 0 or weather.visibility_m < 0:
+    if (
+        weather.max_wind_mps < 0
+        or weather.precipitation_mm_per_hour < 0
+        or weather.visibility_m < 0
+    ):
         return False, "invalid weather measurement"
     if weather.max_wind_mps > weather.max_allowed_wind_mps:
         return False, "wind limit exceeded"
@@ -59,10 +71,25 @@ class WeatherReplanner:
         now_s: float,
         max_age_s: float,
     ) -> PlanningResult:
+        validate_request(request)
         safe, reason = assess_weather(weather, now_s, max_age_s)
         if not safe:
             raise PlanningError(f"planning blocked pending weather reassessment: {reason}")
-        return replace(
-            BaselinePlanner().plan(request),
-            planner_version=self.VERSION,
+
+        adjusted_request = request
+        wind_ratio = (
+            weather.max_wind_mps / weather.max_allowed_wind_mps
+            if weather.max_allowed_wind_mps > 0
+            else 0.0
         )
+        if wind_ratio >= 0.75:
+            # Reduce max speed under elevated wind conditions to preserve margin.
+            derated_speed = max(1.0, request.constraints.max_speed_mps * 0.8)
+            adjusted_constraints = replace(
+                request.constraints,
+                max_speed_mps=min(request.constraints.max_speed_mps, derated_speed),
+            )
+            adjusted_request = replace(request, constraints=adjusted_constraints)
+
+        result = BaselinePlanner().plan(adjusted_request)
+        return replace(result, planner_version=self.VERSION)

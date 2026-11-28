@@ -1,10 +1,11 @@
-
 package rules
 
 import (
 	"errors"
 	"math"
 )
+
+const altitudeBoundaryEpsilon = 1e-9
 
 type AltitudeLimits struct {
 	MinMeters float64
@@ -20,7 +21,8 @@ func (l AltitudeLimits) Validate(altitude float64) error {
 	if l.MaxMeters <= l.MinMeters {
 		return errors.New("invalid altitude limits")
 	}
-	if altitude < l.MinMeters || altitude > l.MaxMeters {
+	if altitude < l.MinMeters-altitudeBoundaryEpsilon ||
+		altitude > l.MaxMeters+altitudeBoundaryEpsilon {
 		return errors.New("altitude outside permitted envelope")
 	}
 	return nil

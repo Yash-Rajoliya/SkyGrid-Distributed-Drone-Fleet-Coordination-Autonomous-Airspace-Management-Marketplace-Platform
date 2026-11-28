@@ -1,4 +1,3 @@
-
 package rules
 
 import (
@@ -6,12 +5,14 @@ import (
 	"math"
 )
 
+const geofenceBoundaryEpsilon = 1e-9
+
 type Point struct {
 	X, Y, AltitudeM float64
 }
 
 type Bounds struct {
-	MinX, MinY, MaxX, MaxY float64
+	MinX, MinY, MaxX, MaxY     float64
 	MinAltitudeM, MaxAltitudeM float64
 }
 
@@ -29,7 +30,7 @@ func (b Bounds) Contains(p Point) (bool, error) {
 	if b.MaxX <= b.MinX || b.MaxY <= b.MinY || b.MaxAltitudeM <= b.MinAltitudeM {
 		return false, errors.New("invalid geofence bounds")
 	}
-	return p.X >= b.MinX && p.X <= b.MaxX &&
-		p.Y >= b.MinY && p.Y <= b.MaxY &&
-		p.AltitudeM >= b.MinAltitudeM && p.AltitudeM <= b.MaxAltitudeM, nil
+	return p.X >= b.MinX-geofenceBoundaryEpsilon && p.X <= b.MaxX+geofenceBoundaryEpsilon &&
+		p.Y >= b.MinY-geofenceBoundaryEpsilon && p.Y <= b.MaxY+geofenceBoundaryEpsilon &&
+		p.AltitudeM >= b.MinAltitudeM-geofenceBoundaryEpsilon && p.AltitudeM <= b.MaxAltitudeM+geofenceBoundaryEpsilon, nil
 }

@@ -1,9 +1,9 @@
-
 package validation
 
 import (
 	"errors"
 	"math"
+	"strings"
 	"time"
 )
 
@@ -21,20 +21,23 @@ type Mission struct {
 }
 
 func ValidateMission(m Mission, now time.Time) error {
-	if m.ID == "" || m.RegionID == "" || m.DroneID == "" || m.MissionType == "" {
+	if strings.TrimSpace(m.ID) == "" ||
+		strings.TrimSpace(m.RegionID) == "" ||
+		strings.TrimSpace(m.DroneID) == "" ||
+		strings.TrimSpace(m.MissionType) == "" {
 		return errors.New("mission identity, region, drone, and type are required")
 	}
 	if now.IsZero() || m.CreatedAt.IsZero() || m.Deadline.IsZero() {
 		return errors.New("mission timestamps are required")
 	}
-	if !m.Deadline.After(now) || m.Deadline.Before(m.CreatedAt) {
+	if m.Deadline.Before(m.CreatedAt) || !m.Deadline.After(now) {
 		return errors.New("mission deadline is invalid")
 	}
 	if math.IsNaN(m.RequiredBattery) || math.IsInf(m.RequiredBattery, 0) ||
 		m.RequiredBattery < 0 || m.RequiredBattery > 100 {
 		return errors.New("required battery must be between 0 and 100")
 	}
-	switch m.AutonomyMode {
+	switch strings.ToLower(strings.TrimSpace(m.AutonomyMode)) {
 	case "human-controlled", "semi-autonomous", "fully-autonomous":
 	default:
 		return errors.New("unsupported autonomy mode")
@@ -42,7 +45,7 @@ func ValidateMission(m Mission, now time.Time) error {
 	if !m.AirspaceReserved {
 		return errors.New("airspace reservation is required")
 	}
-	if m.AutonomyMode == "semi-autonomous" && !m.HumanApproved {
+	if strings.EqualFold(strings.TrimSpace(m.AutonomyMode), "semi-autonomous") && !m.HumanApproved {
 		return errors.New("semi-autonomous mission requires human approval")
 	}
 	return nil

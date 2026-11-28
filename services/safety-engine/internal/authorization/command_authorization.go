@@ -1,25 +1,25 @@
-
 package authorization
 
 import (
 	"errors"
+	"strings"
 	"time"
 )
 
 type Principal struct {
-	ID          string
-	RegionID    string
-	Roles       []string
+	ID            string
+	RegionID      string
+	Roles         []string
 	Authenticated bool
 }
 
 type AuthorizationRequest struct {
-	Principal          Principal
-	CommandID          string
-	DroneID            string
-	RegionID           string
-	CurrentFenceToken  uint64
-	CommandFenceToken  uint64
+	Principal           Principal
+	CommandID           string
+	DroneID             string
+	RegionID            string
+	CurrentFenceToken   uint64
+	CommandFenceToken   uint64
 	ExpiresAt           time.Time
 	Now                 time.Time
 	EmergencyActive     bool
@@ -27,8 +27,9 @@ type AuthorizationRequest struct {
 }
 
 func containsRole(roles []string, required string) bool {
+	required = strings.TrimSpace(required)
 	for _, role := range roles {
-		if role == required {
+		if strings.EqualFold(strings.TrimSpace(role), required) {
 			return true
 		}
 	}
@@ -36,13 +37,16 @@ func containsRole(roles []string, required string) bool {
 }
 
 func AuthorizeCommand(r AuthorizationRequest) error {
-	if !r.Principal.Authenticated || r.Principal.ID == "" {
+	if !r.Principal.Authenticated || strings.TrimSpace(r.Principal.ID) == "" {
 		return errors.New("authenticated principal is required")
 	}
-	if r.CommandID == "" || r.DroneID == "" || r.RegionID == "" {
+	if strings.TrimSpace(r.CommandID) == "" ||
+		strings.TrimSpace(r.DroneID) == "" ||
+		strings.TrimSpace(r.RegionID) == "" {
 		return errors.New("command, drone, and region IDs are required")
 	}
-	if r.Principal.RegionID == "" || r.Principal.RegionID != r.RegionID {
+	if strings.TrimSpace(r.Principal.RegionID) == "" ||
+		strings.TrimSpace(r.Principal.RegionID) != strings.TrimSpace(r.RegionID) {
 		return errors.New("principal is not authorized for this region")
 	}
 	if !containsRole(r.Principal.Roles, "drone.command") &&

@@ -1,10 +1,11 @@
-
 package rules
 
 import (
 	"errors"
 	"math"
 )
+
+const separationBoundaryEpsilon = 1e-9
 
 type Position3D struct {
 	X, Y, Z float64
@@ -28,5 +29,6 @@ func (s SeparationMinimum) Conflicts(a, b Position3D) (bool, error) {
 	}
 	horizontal := math.Hypot(a.X-b.X, a.Y-b.Y)
 	vertical := math.Abs(a.Z - b.Z)
-	return horizontal < s.HorizontalMeters && vertical < s.VerticalMeters, nil
+	return horizontal+separationBoundaryEpsilon < s.HorizontalMeters &&
+		vertical+separationBoundaryEpsilon < s.VerticalMeters, nil
 }

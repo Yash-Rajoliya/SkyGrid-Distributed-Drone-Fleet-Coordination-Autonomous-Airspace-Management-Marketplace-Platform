@@ -1,12 +1,14 @@
-
 package validation
 
 import (
 	"errors"
 	"fmt"
 	"math"
+	"strings"
 	"time"
 )
+
+const routeBoundaryEpsilon = 1e-9
 
 type Waypoint struct {
 	X, Y, AltitudeM float64
@@ -48,7 +50,7 @@ func ValidateRoute(route Route, limits RouteLimits) error {
 	if err := limits.Validate(); err != nil {
 		return fmt.Errorf("invalid limits: %w", err)
 	}
-	if route.RegionID == "" {
+	if strings.TrimSpace(route.RegionID) == "" {
 		return errors.New("region ID is required")
 	}
 	if len(route.Waypoints) < 2 {
@@ -64,11 +66,12 @@ func ValidateRoute(route Route, limits RouteLimits) error {
 		if p.ETA.IsZero() {
 			return fmt.Errorf("waypoint %d is missing ETA", i)
 		}
-		if p.X < limits.MinX || p.X > limits.MaxX ||
-			p.Y < limits.MinY || p.Y > limits.MaxY {
+		if p.X < limits.MinX-routeBoundaryEpsilon || p.X > limits.MaxX+routeBoundaryEpsilon ||
+			p.Y < limits.MinY-routeBoundaryEpsilon || p.Y > limits.MaxY+routeBoundaryEpsilon {
 			return fmt.Errorf("waypoint %d is outside horizontal geofence", i)
 		}
-		if p.AltitudeM < limits.MinAltitudeM || p.AltitudeM > limits.MaxAltitudeM {
+		if p.AltitudeM < limits.MinAltitudeM-routeBoundaryEpsilon ||
+			p.AltitudeM > limits.MaxAltitudeM+routeBoundaryEpsilon {
 			return fmt.Errorf("waypoint %d is outside altitude limits", i)
 		}
 		if i == 0 {
@@ -81,11 +84,11 @@ func ValidateRoute(route Route, limits RouteLimits) error {
 			return fmt.Errorf("segment %d has non-increasing ETA", i-1)
 		}
 		horizontal := math.Hypot(p.X-prev.X, p.Y-prev.Y)
-		vertical := math.Abs(p.AltitudeM-prev.AltitudeM)
-		if horizontal/dt > limits.MaxHorizontalSpeedMPS {
+		vertical := math.Abs(p.AltitudeM - prev.AltitudeM)
+		if horizontal/dt > limits.MaxHorizontalSpeedMPS+routeBoundaryEpsilon {
 			return fmt.Errorf("segment %d exceeds horizontal speed limit", i-1)
 		}
-		if vertical/dt > limits.MaxVerticalSpeedMPS {
+		if vertical/dt > limits.MaxVerticalSpeedMPS+routeBoundaryEpsilon {
 			return fmt.Errorf("segment %d exceeds vertical speed limit", i-1)
 		}
 	}

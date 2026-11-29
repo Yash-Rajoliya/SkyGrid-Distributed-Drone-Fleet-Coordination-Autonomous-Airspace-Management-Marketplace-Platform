@@ -1,0 +1,19 @@
+apiVersion: networking.istio.io/v1beta1
+kind: Gateway
+metadata:
+  name: fleet-ingress-gateway
+  namespace: drone-fleet
+spec:
+  selector:
+    istio: ingressgateway
+  servers:
+    - port:
+        number: 443
+        name: https
+        protocol: HTTPS
+      tls:
+        mode: SIMPLE
+        credentialName: fleet-tls-cert
+      hosts:
+        - "*.fleet.internal"
+        - "fleet.internal"

@@ -1,0 +1,10 @@
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: telemetry-ingest-pdb
+  namespace: drone-fleet
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app: telemetry-ingest

@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: fleet-runtime-config
+  namespace: drone-fleet
+  labels:
+    app.kubernetes.io/part-of: drone-fleet-coordination
+data:
+  LOG_LEVEL: "info"
+  TELEMETRY_STALE_THRESHOLD_MS: "5000"
+  COMMAND_IDEMPOTENCY_TTL_SECONDS: "300"
+  AUDIT_RETENTION_DAYS: "90"

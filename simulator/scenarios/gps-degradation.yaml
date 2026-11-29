@@ -1,0 +1,15 @@
+name: gps-degradation
+description: Position uncertainty and degraded navigation telemetry forcing human control gates.
+regionId: ap-south-1
+seed: 204
+durationSeconds: 35
+droneCount: 3
+autonomy:
+  requestedMode: semi_autonomous
+  humanApprovalRequired: true
+  confidenceThreshold: 0.75
+  simulatedConfidenceScore: 0.45
+assertions:
+  requireEvents: true
+  expectConflicts: false
+  requireFencingValid: true

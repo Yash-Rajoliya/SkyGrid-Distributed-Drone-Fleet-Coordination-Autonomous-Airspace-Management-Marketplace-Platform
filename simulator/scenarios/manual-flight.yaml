@@ -1,0 +1,14 @@
+name: manual-flight
+description: Human-controlled flight scenario requiring continuous pilot oversight and approval.
+regionId: ap-south-1
+seed: 101
+durationSeconds: 30
+droneCount: 2
+autonomy:
+  requestedMode: human_controlled
+  humanApprovalRequired: true
+  confidenceThreshold: 0.5
+assertions:
+  requireEvents: true
+  expectConflicts: false
+  requireFencingValid: true

@@ -1,0 +1,15 @@
+name: communication-loss
+description: Telemetry link degradation and command/network latency faults during active flight.
+regionId: ap-south-1
+seed: 203
+durationSeconds: 40
+droneCount: 3
+failures:
+  - domain: network
+    faultType: packet_loss
+    severity: 7
+    durationSeconds: 20
+assertions:
+  requireEvents: true
+  expectConflicts: false
+  requireFencingValid: true

@@ -1,0 +1,22 @@
+[
+  {
+    "observationId": "wth-ap-south-1-001",
+    "regionId": "ap-south-1",
+    "observedAt": "2026-11-29T00:00:00Z",
+    "windSpeedMps": 6.2,
+    "precipitationMmh": 0.0,
+    "visibilityMeters": 8500.0,
+    "temperatureC": 25.0,
+    "condition": "clear"
+  },
+  {
+    "observationId": "wth-ap-south-1-002",
+    "regionId": "ap-south-1",
+    "observedAt": "2026-11-29T00:05:00Z",
+    "windSpeedMps": 16.4,
+    "precipitationMmh": 6.8,
+    "visibilityMeters": 1200.0,
+    "temperatureC": 21.5,
+    "condition": "severe_weather"
+  }
+]

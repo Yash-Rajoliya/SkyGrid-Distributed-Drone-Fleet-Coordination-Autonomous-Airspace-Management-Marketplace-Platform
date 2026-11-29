@@ -1,0 +1,23 @@
+name: regional-outage
+description: Multi-component regional fault injection across service, database, and Kafka streams.
+regionId: ap-south-1
+seed: 501
+durationSeconds: 60
+droneCount: 6
+failures:
+  - domain: service
+    faultType: circuit_open
+    severity: 8
+    durationSeconds: 35
+  - domain: database
+    faultType: replication_lag
+    severity: 7
+    durationSeconds: 35
+  - domain: kafka
+    faultType: consumer_lag
+    severity: 7
+    durationSeconds: 45
+assertions:
+  requireEvents: true
+  expectConflicts: false
+  requireFencingValid: true

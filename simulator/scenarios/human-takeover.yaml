@@ -1,0 +1,15 @@
+name: human-takeover
+description: Operator takeover acquisition and release with monotonic fencing token validation.
+regionId: ap-south-1
+seed: 401
+durationSeconds: 30
+droneCount: 2
+takeover:
+  operatorId: pilot-01
+  fencingToken: 105
+  previousFencingToken: 104
+  releaseAfterAcquire: true
+assertions:
+  requireEvents: true
+  expectConflicts: false
+  requireFencingValid: true

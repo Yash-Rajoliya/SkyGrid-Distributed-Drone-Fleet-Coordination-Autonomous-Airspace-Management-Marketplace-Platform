@@ -1,0 +1,14 @@
+name: autonomous-flight
+description: Autonomous mission execution under fresh telemetry and high confidence thresholds.
+regionId: ap-south-1
+seed: 103
+durationSeconds: 60
+droneCount: 5
+autonomy:
+  requestedMode: fully_autonomous
+  humanApprovalRequired: true
+  confidenceThreshold: 0.85
+assertions:
+  requireEvents: true
+  expectConflicts: false
+  requireFencingValid: true

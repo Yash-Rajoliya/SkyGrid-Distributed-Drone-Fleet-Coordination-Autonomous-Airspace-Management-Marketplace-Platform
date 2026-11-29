@@ -1,0 +1,12 @@
+[
+  {
+    "conflictId": "cnf-trk-01-trk-02",
+    "regionId": "ap-south-1",
+    "primaryTrackId": "trk-ap-south-1-1",
+    "secondaryTrackId": "trk-ap-south-1-2",
+    "horizontalDistanceM": 110.5,
+    "verticalSeparationM": 8.0,
+    "severity": "critical",
+    "detectedAt": "2026-11-29T00:00:05Z"
+  }
+]

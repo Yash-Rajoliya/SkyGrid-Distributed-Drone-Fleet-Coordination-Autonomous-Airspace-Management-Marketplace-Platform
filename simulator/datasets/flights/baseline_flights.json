@@ -1,0 +1,24 @@
+[
+  {
+    "flightId": "flt-sim-001",
+    "missionId": "msn-sim-001",
+    "droneId": "drone-01",
+    "regionId": "ap-south-1",
+    "autonomyMode": "human_controlled",
+    "humanApprovalRequired": true,
+    "status": "planned",
+    "origin": { "latitude": 18.5204, "longitude": 73.8567, "altitudeM": 60.0 },
+    "destination": { "latitude": 18.5600, "longitude": 73.9100, "altitudeM": 75.0 }
+  },
+  {
+    "flightId": "flt-sim-002",
+    "missionId": "msn-sim-002",
+    "droneId": "drone-02",
+    "regionId": "ap-south-1",
+    "autonomyMode": "fully_autonomous",
+    "humanApprovalRequired": true,
+    "status": "planned",
+    "origin": { "latitude": 18.5100, "longitude": 73.8400, "altitudeM": 55.0 },
+    "destination": { "latitude": 18.5500, "longitude": 73.8800, "altitudeM": 65.0 }
+  }
+]

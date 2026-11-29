@@ -1,0 +1,13 @@
+name: battery-critical
+description: Low battery drain progression requiring return-to-home or safe hold evaluation.
+regionId: ap-south-1
+seed: 202
+durationSeconds: 30
+droneCount: 3
+telemetry:
+  startingBatteryPercent: 18.0
+  drainPerTick: 1.5
+assertions:
+  requireEvents: true
+  expectConflicts: false
+  requireFencingValid: true

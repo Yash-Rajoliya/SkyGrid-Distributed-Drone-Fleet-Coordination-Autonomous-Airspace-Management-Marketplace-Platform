@@ -1,0 +1,14 @@
+name: drone-conflict
+description: Converging airspace tracks generating horizontal and vertical separation conflicts.
+regionId: ap-south-1
+seed: 301
+durationSeconds: 25
+droneCount: 4
+traffic:
+  converging: true
+  minHorizontalMeters: 250
+  minVerticalMeters: 25
+assertions:
+  requireEvents: true
+  expectConflicts: true
+  requireFencingValid: true

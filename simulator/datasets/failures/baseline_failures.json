@@ -1,0 +1,18 @@
+[
+  {
+    "faultId": "flt-net-001",
+    "domain": "network",
+    "faultType": "latency_spike",
+    "target": "mission-coordinator-ap-south-1",
+    "severity": 5,
+    "durationSeconds": 30
+  },
+  {
+    "faultId": "flt-kafka-001",
+    "domain": "kafka",
+    "faultType": "consumer_lag",
+    "target": "telemetry.events.ap-south-1",
+    "severity": 6,
+    "durationSeconds": 40
+  }
+]

@@ -1,0 +1,12 @@
+name: hyperscale-fleet
+description: High-density multi-drone simulation load test across regional telemetry and dispatch streams.
+regionId: ap-central-1
+seed: 901
+durationSeconds: 60
+droneCount: 100
+telemetry:
+  burstFactor: 2.5
+assertions:
+  requireEvents: true
+  expectConflicts: false
+  requireFencingValid: true

@@ -1,0 +1,17 @@
+name: weather-event
+description: Degraded weather and storm cell encroachment triggering conservative autonomy fallback.
+regionId: ap-south-1
+seed: 201
+durationSeconds: 45
+droneCount: 4
+weather:
+  dataset: simulator/datasets/weather/baseline_weather.json
+  stormCount: 2
+autonomy:
+  requestedMode: fully_autonomous
+  humanApprovalRequired: true
+  confidenceThreshold: 0.85
+assertions:
+  requireEvents: true
+  expectConflicts: false
+  requireFencingValid: true

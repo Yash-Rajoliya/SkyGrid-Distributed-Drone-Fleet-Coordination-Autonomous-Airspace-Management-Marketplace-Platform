@@ -1,0 +1,14 @@
+name: semi-autonomous-flight
+description: Semi-autonomous corridor execution with human approval gate and monitored telemetry.
+regionId: ap-south-1
+seed: 102
+durationSeconds: 45
+droneCount: 4
+autonomy:
+  requestedMode: semi_autonomous
+  humanApprovalRequired: true
+  confidenceThreshold: 0.7
+assertions:
+  requireEvents: true
+  expectConflicts: false
+  requireFencingValid: true

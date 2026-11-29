@@ -1,0 +1,8 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: platform
+  labels:
+    app.kubernetes.io/part-of: drone-fleet-platform
+    istio-injection: enabled
+    pod-security.kubernetes.io/enforce: restricted

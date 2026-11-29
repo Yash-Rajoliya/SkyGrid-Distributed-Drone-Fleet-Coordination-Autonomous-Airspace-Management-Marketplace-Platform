@@ -1,0 +1,6 @@
+apiVersion: v2
+name: autonomy
+description: Helm chart for the autonomy decision and takeover engine
+type: application
+version: 0.1.0
+appVersion: "1.0.0"

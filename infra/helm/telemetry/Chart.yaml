@@ -1,0 +1,6 @@
+apiVersion: v2
+name: telemetry
+description: Helm chart for the telemetry ingestion and streaming gateway
+type: application
+version: 0.1.0
+appVersion: "1.0.0"

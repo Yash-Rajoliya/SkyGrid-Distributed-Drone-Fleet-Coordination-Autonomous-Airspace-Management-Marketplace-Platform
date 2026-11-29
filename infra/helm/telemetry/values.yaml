@@ -1,0 +1,35 @@
+namespace: drone-fleet
+replicaCount: 2
+terminationGracePeriodSeconds: 45
+
+image:
+  repository: drone-fleet/telemetry-gateway
+  tag: latest
+  pullPolicy: IfNotPresent
+
+service:
+  type: ClusterIP
+  httpPort: 8081
+  grpcPort: 9090
+
+probes:
+  readinessPath: /readyz
+  livenessPath: /healthz
+
+resources:
+  requests:
+    cpu: 150m
+    memory: 192Mi
+  limits:
+    cpu: 750m
+    memory: 768Mi
+
+autoscaling:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 16
+  targetCPUUtilizationPercentage: 65
+
+pdb:
+  enabled: true
+  maxUnavailable: 1

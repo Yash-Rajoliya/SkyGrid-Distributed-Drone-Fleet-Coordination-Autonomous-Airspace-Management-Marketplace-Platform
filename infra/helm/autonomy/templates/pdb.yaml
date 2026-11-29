@@ -1,0 +1,14 @@
+{{- if .Values.pdb.enabled }}
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ include "autonomy.name" . }}-pdb
+  namespace: {{ .Values.namespace }}
+  labels:
+    {{- include "autonomy.labels" . | nindent 4 }}
+spec:
+  minAvailable: {{ .Values.pdb.minAvailable }}
+  selector:
+    matchLabels:
+      app: {{ include "autonomy.name" . }}
+{{- end }}

@@ -1,0 +1,17 @@
+namespace: drone-fleet
+createNamespace: true
+
+labels:
+  app.kubernetes.io/part-of: drone-fleet-coordination
+
+config:
+  logLevel: info
+  telemetryStaleThresholdMs: "5000"
+  commandIdempotencyTtlSeconds: "300"
+  auditRetentionDays: "90"
+
+secrets:
+  databaseDsn: "postgres://fleet_admin:change-me@postgres.drone-fleet.svc.cluster.local:5432/fleet_coord?sslmode=require"
+  kafkaBrokers: "kafka.drone-fleet.svc.cluster.local:9092"
+  redisAddr: "redis.drone-fleet.svc.cluster.local:6379"
+  commandSigningKeyId: "kms-command-signing-key-placeholder"

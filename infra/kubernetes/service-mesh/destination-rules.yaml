@@ -1,7 +1,7 @@
 apiVersion: networking.istio.io/v1beta1
 kind: DestinationRule
 metadata:
-  name: fleet-services-dr
+  name: fleet-internal-dr
   namespace: drone-fleet
 spec:
   host: "*.drone-fleet.svc.cluster.local"

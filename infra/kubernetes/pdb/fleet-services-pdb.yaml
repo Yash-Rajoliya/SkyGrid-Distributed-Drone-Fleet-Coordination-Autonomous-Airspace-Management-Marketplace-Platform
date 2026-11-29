@@ -1,0 +1,44 @@
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: api-gateway-pdb
+  namespace: drone-fleet
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: api-gateway
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: mission-orchestrator-pdb
+  namespace: drone-fleet
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: mission-orchestrator
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: safety-engine-pdb
+  namespace: drone-fleet
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: safety-engine
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: telemetry-gateway-pdb
+  namespace: drone-fleet
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app: telemetry-gateway
+      

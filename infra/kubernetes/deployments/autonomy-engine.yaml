@@ -2,66 +2,53 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: autonomy-engine
-  namespace: autonomy
+  namespace: drone-fleet
   labels:
     app: autonomy-engine
+    tier: intelligence
 spec:
-  replicas: 3
+  replicas: 2
   selector:
     matchLabels:
       app: autonomy-engine
-  strategy:
-    type: RollingUpdate
-    rollingUpdate:
-      maxUnavailable: 0
-      maxSurge: 1
   template:
     metadata:
       labels:
         app: autonomy-engine
-        app.kubernetes.io/part-of: drone-fleet-platform
+        tier: intelligence
     spec:
-      automountServiceAccountToken: false
-      terminationGracePeriodSeconds: 30
-      securityContext:
-        runAsNonRoot: true
-        seccompProfile:
-          type: RuntimeDefault
+      terminationGracePeriodSeconds: 60
       containers:
         - name: autonomy-engine
-          image: ghcr.io/example-org/autonomy-engine:replace-me
-          imagePullPolicy: IfNotPresent
+          image: drone-fleet/autonomy-engine:latest
           ports:
             - name: http
               containerPort: 8080
-          env:
-            - name: APP_ENV
-              value: production
-            - name: HTTP_ADDR
-              value: ":8080"
-            - name: AUTONOMY_OUTPUT_MODE
-              value: advisory
-            - name: REQUIRE_SAFETY_VALIDATION
-              value: "true"
-          resources:
-            requests:
-              cpu: 500m
-              memory: 512Mi
-            limits:
-              cpu: "2"
-              memory: 1Gi
+              protocol: TCP
           readinessProbe:
             httpGet:
               path: /readyz
               port: http
+            initialDelaySeconds: 10
             periodSeconds: 5
+            timeoutSeconds: 2
+            failureThreshold: 3
           livenessProbe:
             httpGet:
               path: /healthz
               port: http
+            initialDelaySeconds: 20
             periodSeconds: 10
-          securityContext:
-            allowPrivilegeEscalation: false
-            readOnlyRootFilesystem: true
-            capabilities:
-              drop: ["ALL"]
+            timeoutSeconds: 3
+            failureThreshold: 3
+          lifecycle:
+            preStop:
+              exec:
+                command: ["/bin/sh", "-c", "sleep 5"]
+          resources:
+            requests:
+              cpu: 200m
+              memory: 256Mi
+            limits:
+              cpu: 800m
+              memory: 1Gi

@@ -1,5 +1,13 @@
 # Model Card: Autonomy Decision Support
 
+## Status and alignment
+
+This model card describes the design specification and evaluation alignment
+for `autonomy-decision-support`. No trained weights, completed training runs,
+or empirical evaluation results are included in this repository. All claims
+align with the protocol in `models/autonomy/evaluation.md` and treat
+acceptance targets as proposed pre-release gates rather than measured results.
+
 ## Model identity
 
 | Field | Value |
@@ -9,11 +17,8 @@
 | Artifact version | Not yet trained or released |
 | Model owner | Autonomy engineering |
 | Serving component | Autonomy engine |
-| Status | Design specification |
+| Status | Design specification (evaluation protocol defined) |
 | Intended deployment | Offline evaluation and shadow mode first |
-
-No trained model artifact or empirical performance result is included in
-this repository specification.
 
 ## Intended use
 
@@ -31,7 +36,8 @@ It must not bypass deterministic safety rules or human authority.
 - Overriding emergency shutdown or preemption
 - Treating missing telemetry as evidence of normal operation
 - Granting permission to enter restricted or unreserved airspace
-- Claiming operational safety from offline model scores alone
+- Claiming operational safety or regulatory compliance from offline or
+  simulated model scores alone
 
 ## Expected input domains
 
@@ -60,52 +66,72 @@ A response should contain:
 
 The consumer must validate this contract before processing the result.
 
-## Training data requirements
+## Training versus evaluation datasets
+
+- **Training dataset:** Used strictly for model fitting and feature development.
+- **Validation dataset:** Used for model selection, hyperparameter tuning, and
+  threshold calibration.
+- **Evaluation dataset:** Held-out benchmark used for final reporting; must
+  not be tuned against or contaminated by near-duplicate telemetry or shared
+  mission/time windows.
+
+All splits require:
 
 - Traceable provenance and usage permissions
 - Documented labeling guidelines
-- Mission-level and time-aware data splits
-- Representation of normal and degraded conditions
+- Mission-level, scenario-family, and time-aware grouping
+- Representation of normal, degraded, and rare/critical exception conditions
 - Explicit labels for takeover, emergency, abort, and communication loss
-- Duplicate detection and leakage analysis
-- Dataset and preprocessing versioning
+- Duplicate detection, leakage checks, and dataset/preprocessing/label digests
 - Privacy and retention review
 
-Rare and severe events require careful evaluation; aggregate accuracy alone
-is insufficient.
+Rare and severe events require slice-level reporting; aggregate accuracy
+alone is insufficient.
 
-## Evaluation dimensions
+## Standardized evaluation dimensions and metrics
 
-- Macro F1 and per-class precision/recall
-- False-negative rates for critical exception classes
-- Calibration and uncertainty quality
-- Robustness to missing and stale features
-- Performance under distribution shift
-- Inference latency and resource consumption
-- Decision stability across repeated equivalent inputs
-- Override and operator-escalation rates
+Evaluations align with `models/autonomy/evaluation.md` across:
+
+- **Classification & critical exceptions:** Macro F1, per-class precision and
+  recall, and false-negative rates for critical exception classes
+- **Calibration & uncertainty:** Brier score / calibration metrics and
+  agreement between uncertainty and observed error rates
+- **Robustness & drift:** Behavior under missing, stale, noisy, or out-of-range
+  inputs, duplicate/out-of-order events, and feature/prediction drift
+- **Runtime & operations:** p50, p95, p99 inference latency, error rate,
+  decision stability across equivalent inputs, and operator override,
+  escalation, and rollback rates
+
+Report confidence intervals and sample counts, especially for rare events.
 
 ## Safety and fairness considerations
 
-Model errors may disproportionately affect regions, drone profiles, weather
-conditions, or mission types underrepresented in the dataset. Report metrics
-by meaningful operational slice and document sample counts.
+Model errors may disproportionately affect specific regions, drone profiles,
+weather conditions, conflict densities, or mission types underrepresented in
+the dataset. Report metrics by operational slice with sample counts and
+false-negative breakdowns.
 
 The model must not be the sole mechanism for detecting a safety-critical
-condition. Independent deterministic rules must remain in force.
+condition. Independent deterministic safety and policy checks remain
+mandatory.
 
 ## Limitations
 
-- No trained weights are supplied.
-- No dataset or evaluation results are supplied.
-- No calibration evidence is available.
-- Synthetic scenarios do not establish physical-flight performance.
-- Confidence scores are not safety probabilities unless explicitly
-  calibrated and independently evaluated.
+- **No trained model or data:** No trained weights, training datasets, or
+  measured evaluation metrics exist in this specification.
+- **Unverified calibration:** Confidence or uncertainty scores are not safety
+  probabilities unless explicitly calibrated and independently verified on held-out
+  data.
+- **Simulation gap:** Synthetic scenarios and deterministic replays do not
+  capture all physical flight dynamics, hardware faults, or environmental edge
+  cases, and cannot prove real-world safety or zero failure probability.
+- **Non-authoritative output:** Model recommendations cannot authorize flight
+  execution or supersede human takeover or emergency preemption.
 
 ## Release requirements
 
-A production candidate requires reviewed datasets, reproducible training,
-independent evaluation, a model artifact digest, documented failure modes,
-shadow-mode evidence, rollback support, and explicit approval from the
+A production candidate requires reviewed and separated datasets, reproducible
+training, independent evaluation against `models/autonomy/evaluation.md`, a
+verified model artifact digest, documented failure modes and limitations,
+shadow-mode evidence, rollback support, and explicit approval from
 responsible safety and platform owners.

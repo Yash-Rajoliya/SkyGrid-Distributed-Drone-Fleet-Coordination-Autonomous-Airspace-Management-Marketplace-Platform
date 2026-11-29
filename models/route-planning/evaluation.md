@@ -2,62 +2,91 @@
 
 ## Status
 
-Evaluation protocol only. No empirical results are claimed.
+Evaluation protocol only. No empirical results or trained model claims are
+asserted in this specification.
 
-## Dataset protocol
+## Training versus evaluation datasets
 
 Version route requests, airspace snapshots, weather snapshots, traffic
-snapshots, drone capability profiles, and expected constraints. Separate
-training, validation, and final evaluation by mission and scenario family.
+snapshots, drone capability/envelope profiles, and expected constraints.
+Separate datasets into distinct splits:
 
-Avoid evaluating against the same route geometry or near-duplicate scenario
-used to tune the model.
+- **Training:** Model fitting or heuristic/cost-parameter estimation only.
+- **Validation:** Candidate ranking, weight tuning, and threshold selection.
+- **Evaluation:** Held-out benchmark used solely for final reporting.
 
-## Metrics
+Partition splits by mission, geographic/airspace corridor, and scenario
+family. Do not evaluate on identical route geometries, shared scenario
+instances, or near-duplicate snapshots used during training or tuning.
 
-| Metric | Purpose |
-|---|---|
-| Feasible-route rate | Fraction of requests with a valid candidate |
-| Hard-constraint violations | Number of candidates violating mandatory constraints |
-| Route distance | Compare distance with feasible baselines |
-| Estimated energy | Compare predicted and observed/simulated consumption |
-| Planning latency | p50, p95, and p99 |
-| Replanning latency | Time to generate a replacement candidate |
-| Stability | Route changes under small, irrelevant input perturbations |
-| Robustness | Behavior under stale or missing input data |
-| Resource usage | CPU, memory, and candidate count |
+Record input digests, split boundaries, constraint versions, and scenario
+seeds for every run.
+
+## Standardized metrics
+
+| Metric | Purpose | Reporting & Comparison |
+|---|---|---|
+| Feasible-route rate | Fraction of planning requests yielding a valid candidate | Report by scenario and constraint load |
+| Hard-constraint violations | Count/rate of candidates violating mandatory constraints | Must be zero post-validation |
+| Route distance & duration | Path length and flight time vs. feasible baseline | Report relative delta and sample count |
+| Estimated energy | Predicted vs. simulated/observed energy consumption | Disclose model assumptions and error bounds |
+| Planning & replanning latency | p50, p95, and p99 time for initial plan and replan | Measure under stated concurrency/load |
+| Stability | Route variance under small, irrelevant input perturbations | Quantify perturbation magnitude and delta |
+| Robustness | Behavior under stale, missing, noisy, or conflicting inputs | Compare against clean snapshot baseline |
+| Resource usage | CPU, memory, and candidate evaluation count | Report peak and p95/p99 per request |
+
+Report sample sizes and confidence intervals or spread across scenario
+slices.
 
 ## Required scenarios
 
-- Direct route blocked by a geofence
-- Airspace reservation unavailable
-- Weather changes after initial planning
-- Traffic conflict discovered during planning
-- Low battery or insufficient range
-- Destination unreachable under current constraints
-- Stale or contradictory input snapshots
-- Region service unavailable
-- Replanning after route invalidation
-- Duplicate planning request
-- Large candidate search space
+- Direct route blocked by a geofence or restricted zone
+- Airspace reservation unavailable, rejected, or expired
+- Weather deterioration or storm cell change after initial planning
+- Traffic conflict discovered during planning or replanning
+- Low battery or insufficient energy/range reserve
+- Destination unreachable or infeasible under hard constraints
+- Stale, missing, or contradictory input snapshots
+- Region or dependency service unavailable
+- Replanning after route invalidation or hazard trigger
+- Duplicate or concurrent planning request
+- High waypoint count or large candidate search space
 
 ## Mandatory invariants
 
-- No candidate bypasses deterministic safety validation.
-- No hard constraint is silently relaxed to obtain a result.
-- Invalid or stale critical inputs cannot produce an execution-approved route.
-- A changed airspace or weather snapshot triggers revalidation where required.
-- A route proposal cannot override takeover or emergency state.
-- Planning retries must not create duplicate mission execution.
+- No candidate bypasses deterministic route and safety validation.
+- No hard constraint (geofence, separation, reserve, policy) is silently
+  relaxed or waived to force a candidate.
+- Invalid, incomplete, or stale critical inputs cannot produce an
+  execution-approved route.
+- Changed airspace, weather, or hazard snapshots trigger revalidation where
+  required.
+- A route proposal cannot override active human takeover or emergency state.
+- Planning retries or replays must not cause duplicate mission execution.
+
+## Model and planner limitations
+
+- No trained route-planning model weights or empirical benchmark numbers are
+  provided in this repository specification.
+- Heuristic or learned cost estimates do not replace deterministic geometry,
+  terrain, geofence, weather, or separation verification.
+- Simulated routes and energy estimates do not guarantee physical flight
+  feasibility or regulatory approval.
 
 ## Proposed acceptance criteria
 
-- Zero hard-constraint violations accepted by the validation boundary in the
-  test suite.
-- 100% of stale-input scenarios are marked invalid or provisional.
-- p99 planning latency is measured against a documented workload and target.
-- Route-quality comparisons use a feasible baseline and disclose trade-offs.
-- Every test result records scenario, seed, input digests, and code revision.
+These are proposed pre-release gates, not measured achievements:
 
-These are proposed gates, not measured achievements. Passing simulated tests
-does not establish the safety of a physical flight.
+- Zero hard-constraint violations accepted across the validation boundary in
+  the evaluation suite.
+- 100% of stale or invalid critical-input scenarios are marked invalid,
+  provisional, or rejected per policy.
+- p99 planning and replanning latency are measured and compared against a
+  documented workload target.
+- Route distance, energy, and stability comparisons reference a clear
+  feasible baseline and disclose trade-offs.
+- Every test run records scenario name, seed, dataset/input digests, and
+  code revision.
+
+Passing simulated tests does not establish real-world flight safety or
+zero failure probability.

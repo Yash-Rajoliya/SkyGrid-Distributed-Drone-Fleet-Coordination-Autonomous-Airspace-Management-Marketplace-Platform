@@ -22,6 +22,14 @@ class ScenarioRunResult:
     assertions: list[AssertionResult]
 
 
+def _normalize_utc(ts: datetime | None) -> datetime:
+    if ts is None:
+        return datetime(2026, 11, 29, 0, 0, 0, tzinfo=timezone.utc)
+    if ts.tzinfo is None:
+        return ts.replace(tzinfo=timezone.utc)
+    return ts.astimezone(timezone.utc)
+
+
 def run_scenario(
     *,
     scenario_name: str,
@@ -32,17 +40,19 @@ def run_scenario(
     expect_conflicts: bool = False,
     start_time: datetime | None = None,
 ) -> ScenarioRunResult:
-    if not scenario_name.strip() or not region_id.strip():
+    norm_scenario = scenario_name.strip()
+    norm_region = region_id.strip()
+    if not norm_scenario or not norm_region:
         raise ValueError("scenario_name and region_id are required")
     if duration_seconds <= 0:
         raise ValueError("duration_seconds must be positive")
     if drone_count < 1:
         raise ValueError("drone_count must be at least 1")
 
-    base_ts = (start_time or datetime(2026, 11, 29, 0, 0, 0, tzinfo=timezone.utc)).astimezone(
-        timezone.utc
-    )
+    base_ts = _normalize_utc(start_time)
     end_ts = base_ts + timedelta(seconds=duration_seconds)
+    if end_ts < base_ts:
+        end_ts = base_ts
 
     events_per_drone = max(1, int(duration_seconds) + 1)
     total_events = events_per_drone * drone_count
@@ -61,20 +71,22 @@ def run_scenario(
     all_passed = all(a.passed for a in assertions)
 
     digest = hashlib.sha256(
-        f"{scenario_name}:{region_id}:{seed}:{base_ts.isoformat()}".encode("utf-8")
+        f"{norm_scenario}:{norm_region}:{seed}:{base_ts.isoformat()}:{end_ts.isoformat()}".encode(
+            "utf-8"
+        )
     ).hexdigest()[:12]
 
     return ScenarioRunResult(
         run_id=f"run-{digest}",
-        scenario_name=scenario_name.strip(),
-        region_id=region_id.strip(),
+        scenario_name=norm_scenario,
+        region_id=norm_region,
         seed=seed,
         started_at=base_ts.isoformat(),
         completed_at=end_ts.isoformat(),
         passed=all_passed,
         metrics={
             "drone_count": drone_count,
-            "duration_seconds": duration_seconds,
+            "duration_seconds": float(duration_seconds),
             "events_emitted": total_events,
             "conflicts_detected": conflicts_count,
             "autonomy_approved": autonomy_approved,

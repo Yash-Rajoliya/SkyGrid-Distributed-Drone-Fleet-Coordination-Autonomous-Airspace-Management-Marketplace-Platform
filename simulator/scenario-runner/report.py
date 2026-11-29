@@ -1,4 +1,4 @@
-"""Report formatting for scenario execution runs."""
+"""Deterministic report formatting for scenario execution runs."""
 
 from __future__ import annotations
 
@@ -9,7 +9,12 @@ from runner import ScenarioRunResult
 
 
 def format_json_report(result: ScenarioRunResult) -> str:
-    return json.dumps(asdict(result), indent=2)
+    payload = asdict(result)
+    payload["assertions"] = sorted(
+        payload.get("assertions", []),
+        key=lambda item: str(item.get("name", "")),
+    )
+    return json.dumps(payload, indent=2, sort_keys=False)
 
 
 def format_markdown_report(result: ScenarioRunResult) -> str:
@@ -29,8 +34,9 @@ def format_markdown_report(result: ScenarioRunResult) -> str:
     for k, v in sorted(result.metrics.items()):
         lines.append(f"- **{k}:** `{v}`")
 
+    ordered_assertions = sorted(result.assertions, key=lambda item: item.name)
     lines.extend(["", "## Assertions", ""])
-    for a in result.assertions:
+    for a in ordered_assertions:
         mark = "PASS" if a.passed else "FAIL"
         lines.append(f"- **[{mark}] `{a.name}`:** {a.message}")
 

@@ -1,0 +1,91 @@
+
+{
+  "uid": "drone-autonomy-health",
+  "title": "Autonomy and Planning",
+  "tags": ["drone-platform", "autonomy", "planning"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "15s",
+  "time": { "from": "now-1h", "to": "now" },
+  "templating": {
+    "list": [
+      {
+        "name": "region",
+        "label": "Region",
+        "type": "query",
+        "datasource": { "type": "prometheus", "uid": "prometheus" },
+        "query": { "query": "label_values(autonomy_decision_duration_seconds_count, region)", "refId": "Regions" },
+        "includeAll": true,
+        "allValue": ".*",
+        "multi": true,
+        "refresh": 2
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Autonomy Decision Rate",
+      "type": "timeseries",
+      "gridPos": { "x": 0, "y": 0, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "expr": "sum by (region) (rate(autonomy_decision_duration_seconds_count{region=~\"$region\"}[5m]))",
+          "legendFormat": "{{region}} decisions/sec",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Decision Latency p95 / p99",
+      "type": "timeseries",
+      "gridPos": { "x": 12, "y": 0, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum by (le, region) (rate(autonomy_decision_duration_seconds_bucket{region=~\"$region\"}[5m])))",
+          "legendFormat": "{{region}} p95",
+          "refId": "A"
+        },
+        {
+          "expr": "histogram_quantile(0.99, sum by (le, region) (rate(autonomy_decision_duration_seconds_bucket{region=~\"$region\"}[5m])))",
+          "legendFormat": "{{region}} p99",
+          "refId": "B"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Advisory Decisions by Outcome",
+      "type": "timeseries",
+      "gridPos": { "x": 0, "y": 8, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "expr": "sum by (region, outcome) (rate(autonomy_decisions_total{region=~\"$region\"}[5m]))",
+          "legendFormat": "{{region}} / {{outcome}}",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Planning Request Rate",
+      "type": "timeseries",
+      "gridPos": { "x": 12, "y": 8, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "expr": "sum by (region) (rate(planning_requests_total{region=~\"$region\"}[5m]))",
+          "legendFormat": "{{region}} requests/sec",
+          "refId": "A"
+        }
+      ]
+    }
+  ],
+  "annotations": { "list": [] },
+  "links": []
+}

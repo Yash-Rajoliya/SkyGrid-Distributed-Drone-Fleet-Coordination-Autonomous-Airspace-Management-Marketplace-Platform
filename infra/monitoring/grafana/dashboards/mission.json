@@ -1,0 +1,91 @@
+
+{
+  "uid": "drone-mission-operations",
+  "title": "Mission Operations",
+  "tags": ["drone-platform", "mission"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "30s",
+  "time": { "from": "now-6h", "to": "now" },
+  "templating": {
+    "list": [
+      {
+        "name": "region",
+        "label": "Region",
+        "type": "query",
+        "datasource": { "type": "prometheus", "uid": "prometheus" },
+        "query": { "query": "label_values(missions_started_total, region)", "refId": "Regions" },
+        "includeAll": true,
+        "allValue": ".*",
+        "multi": true,
+        "refresh": 2
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Mission Starts / Completions",
+      "type": "timeseries",
+      "gridPos": { "x": 0, "y": 0, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "expr": "sum by (region) (rate(missions_started_total{region=~\"$region\"}[5m]))",
+          "legendFormat": "{{region}} started/sec",
+          "refId": "A"
+        },
+        {
+          "expr": "sum by (region) (rate(missions_completed_total{region=~\"$region\"}[5m]))",
+          "legendFormat": "{{region}} completed/sec",
+          "refId": "B"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Mission Queue Depth",
+      "type": "timeseries",
+      "gridPos": { "x": 12, "y": 0, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "expr": "sum by (region) (mission_queue_depth{region=~\"$region\"})",
+          "legendFormat": "{{region}} queued",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Mission Execution Duration p95",
+      "type": "timeseries",
+      "gridPos": { "x": 0, "y": 8, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum by (le, region) (rate(mission_execution_duration_seconds_bucket{region=~\"$region\"}[5m])))",
+          "legendFormat": "{{region}} p95",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Mission Failure Rate",
+      "type": "timeseries",
+      "gridPos": { "x": 12, "y": 8, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "expr": "sum by (region) (rate(missions_failed_total{region=~\"$region\"}[5m]))",
+          "legendFormat": "{{region}} failures/sec",
+          "refId": "A"
+        }
+      ]
+    }
+  ],
+  "annotations": { "list": [] },
+  "links": []
+}

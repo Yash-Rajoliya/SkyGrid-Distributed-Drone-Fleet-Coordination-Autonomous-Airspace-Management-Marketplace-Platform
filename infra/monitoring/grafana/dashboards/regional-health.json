@@ -1,0 +1,92 @@
+
+{
+  "uid": "drone-regional-health",
+  "title": "Regional Cell Health",
+  "tags": ["drone-platform", "regional", "infrastructure"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "30s",
+  "time": { "from": "now-3h", "to": "now" },
+  "templating": {
+    "list": [
+      {
+        "name": "region",
+        "label": "Region",
+        "type": "query",
+        "datasource": { "type": "prometheus", "uid": "prometheus" },
+        "query": { "query": "label_values(up, region)", "refId": "Regions" },
+        "includeAll": true,
+        "allValue": ".*",
+        "multi": true,
+        "refresh": 2
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Service Target Availability",
+      "type": "timeseries",
+      "gridPos": { "x": 0, "y": 0, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "expr": "avg by (region, service) (up{region=~\"$region\"})",
+          "legendFormat": "{{region}} / {{service}}",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Regional API 5xx Rate",
+      "type": "timeseries",
+      "gridPos": { "x": 12, "y": 0, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "expr": "sum by (region) (rate(http_requests_total{region=~\"$region\",status=~\"5..\"}[5m]))",
+          "legendFormat": "{{region}} 5xx/sec",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Mission Worker Utilization",
+      "type": "timeseries",
+      "gridPos": { "x": 0, "y": 8, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "percentunit", "min": 0, "max": 1 }, "overrides": [] },
+      "targets": [
+        {
+          "expr": "sum by (region) (mission_workers_busy{region=~\"$region\"}) / clamp_min(sum by (region) (mission_workers_capacity{region=~\"$region\"}), 1)",
+          "legendFormat": "{{region}} utilization",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Regional Resource Saturation",
+      "type": "timeseries",
+      "gridPos": { "x": 12, "y": 8, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "expr": "100 * avg by (region) (1 - rate(node_cpu_seconds_total{mode=\"idle\",region=~\"$region\"}[5m]))",
+          "legendFormat": "{{region}} CPU busy %",
+          "refId": "A"
+        },
+        {
+          "expr": "100 * (1 - avg by (region) (node_memory_MemAvailable_bytes{region=~\"$region\"} / node_memory_MemTotal_bytes{region=~\"$region\"}))",
+          "legendFormat": "{{region}} memory used %",
+          "refId": "B"
+        }
+      ]
+    }
+  ],
+  "annotations": { "list": [] },
+  "links": []
+}

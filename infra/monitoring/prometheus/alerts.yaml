@@ -1,0 +1,193 @@
+
+groups:
+  - name: platform-availability
+    interval: 30s
+    rules:
+      - alert: ServiceTargetDown
+        expr: up{job="kubernetes-services"} == 0
+        for: 2m
+        labels:
+          severity: warning
+          category: availability
+        annotations:
+          summary: "A monitored service target is down"
+          description: "Prometheus cannot scrape {{ $labels.service }} in namespace {{ $labels.namespace }}."
+
+      - alert: PrometheusScrapeFailures
+        expr: increase(prometheus_target_scrapes_exceeded_sample_limit_total[5m]) > 0
+        for: 1m
+        labels:
+          severity: warning
+          category: observability
+        annotations:
+          summary: "Prometheus is hitting scrape sample limits"
+          description: "Inspect target metric cardinality and configured scrape limits."
+
+  - name: fleet-and-missions
+    interval: 30s
+    rules:
+      - alert: FleetCommandErrorRateHigh
+        expr: |
+          (
+            sum(rate(fleet_command_requests_total{status="error"}[5m]))
+            /
+            clamp_min(sum(rate(fleet_command_requests_total[5m])), 0.001)
+          ) > 0.02
+        for: 5m
+        labels:
+          severity: critical
+          category: fleet
+        annotations:
+          summary: "Fleet command error rate exceeds 2%"
+          description: "Investigate command authorization, transport failures, and drone connectivity."
+
+      - alert: MissionQueueBacklogHigh
+        expr: sum(mission_queue_depth) > 10000
+        for: 5m
+        labels:
+          severity: warning
+          category: mission
+        annotations:
+          summary: "Mission queue backlog is high"
+          description: "Mission work is accumulating. Check worker capacity, dependencies, and regional saturation."
+
+      - alert: MissionCompletionRateLow
+        expr: |
+          (
+            sum(rate(missions_completed_total[15m]))
+            /
+            clamp_min(sum(rate(missions_started_total[15m])), 0.001)
+          ) < 0.80
+        for: 10m
+        labels:
+          severity: warning
+          category: mission
+        annotations:
+          summary: "Mission completion-to-start rate is low"
+          description: "Review mission failures, cancellations, duration, and in-flight work. Interpret this ratio alongside mission age."
+
+  - name: telemetry-pipeline
+    interval: 30s
+    rules:
+      - alert: KafkaConsumerLagHigh
+        expr: max(kafka_consumergroup_lag) > 10000
+        for: 5m
+        labels:
+          severity: warning
+          category: telemetry
+        annotations:
+          summary: "Kafka consumer lag is high"
+          description: "Inspect consumer throughput, partition assignment, broker health, and downstream sinks."
+
+      - alert: TelemetryIngestionRateDrop
+        expr: |
+          (
+            sum(rate(telemetry_events_ingested_total[5m]))
+            <
+            0.50 * sum(rate(telemetry_events_ingested_total[30m] offset 30m))
+          )
+          and
+          sum(rate(telemetry_events_ingested_total[30m] offset 30m)) > 1
+        for: 5m
+        labels:
+          severity: warning
+          category: telemetry
+        annotations:
+          summary: "Telemetry ingestion rate dropped significantly"
+          description: "Compare incoming traffic, connectivity, gateway errors, and upstream device activity."
+
+      - alert: TelemetryProcessingErrors
+        expr: sum(rate(telemetry_processing_errors_total[5m])) > 10
+        for: 5m
+        labels:
+          severity: warning
+          category: telemetry
+        annotations:
+          summary: "Telemetry processing errors are elevated"
+          description: "Check schema compatibility, consumer exceptions, and dead-letter queue volume."
+
+  - name: autonomy-and-safety
+    interval: 15s
+    rules:
+      - alert: SafetyValidationFailureSpike
+        expr: sum(rate(safety_validation_failures_total[5m])) > 5
+        for: 2m
+        labels:
+          severity: critical
+          category: safety
+        annotations:
+          summary: "Safety validation failures are elevated"
+          description: "Inspect validation reason codes and recent changes. Never bypass safety checks to reduce this alert."
+
+      - alert: SafetyValidationUnavailable
+        expr: |
+          absent(up{service="safety-engine"} == 1)
+        for: 1m
+        labels:
+          severity: critical
+          category: safety
+        annotations:
+          summary: "Safety engine is not reporting healthy scrape targets"
+          description: "Verify service discovery, safety-engine availability, and monitoring connectivity. Command execution must fail closed if required safety validation is unavailable."
+
+      - alert: HumanTakeoverRequestsFailing
+        expr: |
+          (
+            sum(rate(human_takeover_requests_total{result="error"}[5m]))
+            /
+            clamp_min(sum(rate(human_takeover_requests_total[5m])), 0.001)
+          ) > 0.01
+        for: 2m
+        labels:
+          severity: critical
+          category: autonomy
+        annotations:
+          summary: "Human takeover requests are failing"
+          description: "Investigate the takeover control path immediately; retain emergency preemption and manual-control safety procedures."
+
+      - alert: AutonomyDecisionLatencyHigh
+        expr: |
+          histogram_quantile(
+            0.99,
+            sum by (le) (rate(autonomy_decision_duration_seconds_bucket[5m]))
+          ) > 2
+        for: 5m
+        labels:
+          severity: warning
+          category: autonomy
+        annotations:
+          summary: "Autonomy decision p99 latency exceeds 2 seconds"
+          description: "Inspect model-serving latency and planner dependencies. AI decisions remain advisory and must pass deterministic safety validation."
+
+  - name: regional-health
+    interval: 30s
+    rules:
+      - alert: RegionalApiErrorRateHigh
+        expr: |
+          (
+            sum by (region) (rate(http_requests_total{status=~"5.."}[5m]))
+            /
+            clamp_min(sum by (region) (rate(http_requests_total[5m])), 0.001)
+          ) > 0.05
+        for: 5m
+        labels:
+          severity: warning
+          category: regional
+        annotations:
+          summary: "Regional API 5xx rate exceeds 5%"
+          description: "Inspect regional dependencies, deployment health, saturation, and recent releases."
+
+      - alert: RegionalWorkerSaturation
+        expr: |
+          (
+            sum by (region) (mission_workers_busy)
+            /
+            clamp_min(sum by (region) (mission_workers_capacity), 1)
+          ) > 0.90
+        for: 10m
+        labels:
+          severity: warning
+          category: regional
+        annotations:
+          summary: "Regional mission workers are over 90% utilized"
+          description: "Check queue growth, worker health, scaling limits, and dependency latency."

@@ -1,4 +1,4 @@
-"""Security tests for signed drone commands and monotonic fencing tokens."""
+"""Security tests for HMAC command signing, payload tampering, and monotonic fencing."""
 
 from __future__ import annotations
 
@@ -18,15 +18,17 @@ def verify_command_integrity(
     fencing_token: int,
     last_token: int,
 ) -> tuple[bool, str]:
+    if not signature or not payload:
+        return (False, "missing_signature_or_payload")
     expected = sign_command(payload, secret)
     if not hmac.compare_digest(expected, signature):
         return (False, "invalid_signature")
-    if fencing_token <= last_token:
+    if isinstance(fencing_token, bool) or not isinstance(fencing_token, int) or fencing_token <= last_token:
         return (False, "stale_fencing_token")
     return (True, "accepted")
 
 
-def test_command_signature_and_monotonic_token_enforcement() -> None:
+def test_command_signature_tampering_and_fencing_enforcement() -> None:
     secret = "fleet-signing-key-test"
     msg = "drone-01:rtl:tok=12"
     sig = sign_command(msg, secret)
@@ -38,6 +40,14 @@ def test_command_signature_and_monotonic_token_enforcement() -> None:
         fencing_token=12,
         last_token=11,
     ) == (True, "accepted")
+
+    assert verify_command_integrity(
+        payload="drone-01:hover:tok=12",
+        signature=sig,
+        secret=secret,
+        fencing_token=12,
+        last_token=11,
+    ) == (False, "invalid_signature")
 
     assert verify_command_integrity(
         payload=msg,

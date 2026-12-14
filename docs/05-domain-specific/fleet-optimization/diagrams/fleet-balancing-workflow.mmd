@@ -1,0 +1,24 @@
+
+flowchart TD
+    A[Collect Fleet and Demand State] --> B[Calculate Regional Workload]
+    B --> C[Identify Capacity Imbalance]
+    C --> D[Identify Eligible Uncommitted Drones]
+    D --> E[Generate Candidate Resource Transfers]
+    E --> F[Estimate Repositioning Cost and Coverage Impact]
+    F --> G[Evaluate Airspace, Battery and Weather]
+    G --> H{Candidate Plan Feasible?}
+
+    H -- No --> I[Record Constraint and Rejection Reason]
+    H -- Yes --> J[Rank Balancing Plans]
+    J --> K[Validate Resource Ownership and Reservations]
+    K --> L{Authoritative Validation Passed?}
+    L -- No --> M[Refresh State and Recompute]
+    M --> D
+    L -- Yes --> N[Apply Required Approval]
+    N --> O[Create Repositioning Missions]
+    O --> P[Execute Through Mission Orchestration]
+    P --> Q[Observe Actual Fleet Distribution]
+    Q --> R[Compare Expected and Observed Results]
+
+    I --> S[Publish Balancing Outcome]
+    R --> S

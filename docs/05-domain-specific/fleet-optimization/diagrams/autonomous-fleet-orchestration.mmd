@@ -1,0 +1,42 @@
+
+flowchart TD
+    A[Validated Fleet and Mission Observations] --> B[Autonomous Orchestration Coordinator]
+    B --> C[Identify Operational Objective]
+    C --> D[Generate Candidate Decisions]
+
+    D --> E[Drone Assignment Optimization]
+    D --> F[Route and Airspace Planning]
+    D --> G[Battery and Charging Optimization]
+    D --> H[Fleet Balancing and Repositioning]
+
+    E --> I[Combine Candidate Plan]
+    F --> I
+    G --> I
+    H --> I
+
+    I --> J[Validate Mission and Resource Versions]
+    J --> K[Apply Operating Mode and Policy]
+    K --> L{Human Approval Required?}
+
+    L -- Yes --> M[Request Authorized Human Approval]
+    M --> N{Approval Valid?}
+    N -- No --> O[Hold or Escalate]
+    N -- Yes --> P[Authoritative Mission Orchestration]
+    L -- No --> P
+
+    P --> Q[Deterministic Safety Validation]
+    Q --> R{Safety Approved?}
+    R -- No --> O
+    R -- Indeterminate --> O
+    R -- Yes --> S[Command Authorization and Signing]
+    S --> T[Trusted Command Gateway]
+    T --> U[Drone Fleet]
+    U --> V[Telemetry and Receipt Reconciliation]
+    V --> W[Update Mission and Fleet State]
+    W --> A
+
+    X[Human Takeover or Emergency Preemption] --> Y[Authorized Priority Workflow]
+    Y --> P
+
+    NOTE["Fully autonomous operation remains bounded by approved policy, deterministic safety, and emergency controls."]
+    Q --- NOTE

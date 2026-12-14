@@ -1,0 +1,25 @@
+
+flowchart TD
+    A[Discover Unassigned Missions] --> B[Validate Mission State and Ownership]
+    B --> C[Filter by Hard Compatibility Requirements]
+    C --> D[Group Geographic and Temporal Candidates]
+    D --> E[Evaluate Payload and Drone Capability Compatibility]
+    E --> F[Generate Candidate Batches]
+    F --> G[Evaluate Route, Battery and Airspace Feasibility]
+    G --> H{Feasible Batch Found?}
+
+    H -- No --> I[Keep Missions Independent or Defer]
+    H -- Yes --> J[Rank Batch Candidates]
+    J --> K[Validate Mission and Resource Versions]
+    K --> L[Reserve Resources Authoritatively]
+    L --> M{Reservation Successful?}
+    M -- No --> N[Refresh State and Recompute]
+    N --> B
+    M -- Yes --> O[Persist Batch and Member Relationships]
+    O --> P[Create or Update Mission Workflows]
+    P --> Q[Execute Under Mission Orchestration]
+    Q --> R[Track Each Mission Independently]
+    R --> S[Reconcile Partial and Final Outcomes]
+
+    NOTE["Batch membership never replaces individual mission identity, authorization or lifecycle state."]
+    R --- NOTE

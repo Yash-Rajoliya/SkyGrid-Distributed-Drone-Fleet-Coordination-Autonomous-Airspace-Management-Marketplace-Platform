@@ -1,0 +1,24 @@
+
+flowchart TD
+    A[Battery Optimization Request] --> B[Load Battery and Drone State]
+    B --> C[Validate Telemetry Freshness and Provenance]
+    C --> D[Load Mission and Payload Requirements]
+    D --> E[Estimate Segment and Mission Energy]
+    E --> F[Evaluate Battery Health and Environmental Impact]
+    F --> G[Apply Approved Reserve Policy]
+    G --> H{Energy Feasibility Established?}
+
+    H -- No --> I[Mark Indeterminate or Infeasible]
+    H -- Yes --> J[Generate Assignment and Charging Options]
+    J --> K[Evaluate Fleet-Level Energy Trade-offs]
+    K --> L[Rank Candidate Decisions]
+    L --> M[Return Recommendation and Evidence]
+
+    M --> N[Authoritative Assignment Validation]
+    N --> O{Current Battery State Still Valid?}
+    O -- No --> B
+    O -- Yes --> P[Continue Mission Preparation]
+
+    I --> Q[Hold, Reassign or Escalate]
+    Note["Battery optimization does not override onboard protection or approved safety policy."]
+    G --- Note

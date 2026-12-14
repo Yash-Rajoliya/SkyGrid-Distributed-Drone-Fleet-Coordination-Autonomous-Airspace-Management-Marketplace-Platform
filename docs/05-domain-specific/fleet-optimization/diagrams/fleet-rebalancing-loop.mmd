@@ -1,0 +1,31 @@
+
+flowchart TD
+    A[Observe Fleet Distribution and Demand] --> B[Calculate Actual Coverage and Capacity]
+    B --> C[Compare with Approved Target State]
+    C --> D{Material Imbalance Detected?}
+
+    D -- No --> E[Continue Monitoring]
+    E --> A
+
+    D -- Yes --> F[Identify Eligible Uncommitted Resources]
+    F --> G[Generate Candidate Rebalancing Plans]
+    G --> H[Evaluate Route, Energy, Airspace and Cost]
+    H --> I[Apply Hysteresis and Minimum Benefit Policy]
+    I --> J{Plan Feasible and Worthwhile?}
+
+    J -- No --> K[Record Deferral and Reassessment Time]
+    K --> A
+
+    J -- Yes --> L[Validate Ownership and Reservations]
+    L --> M{Authoritative Validation Passed?}
+    M -- No --> F
+    M -- Yes --> N[Create Repositioning Missions]
+    N --> O[Execute Approved Missions]
+    O --> P[Observe Actual Outcomes]
+    P --> Q[Reconcile Drone Location and Availability]
+    Q --> R[Measure Coverage and Utilization Impact]
+    R --> S[Update Optimization Inputs]
+    S --> A
+
+    NOTE["Cooldown and hysteresis reduce oscillation; they must not delay mandatory safety or emergency action."]
+    I --- NOTE

@@ -1,0 +1,23 @@
+
+flowchart TD
+    A[Charging Demand Detected] --> B[Collect Drone Battery State]
+    B --> C[Identify Compatible Charging Resources]
+    C --> D[Validate Charger Health and Availability]
+    D --> E[Estimate Charging Duration]
+    E --> F[Build Candidate Charging Schedule]
+    F --> G[Evaluate Mission Priority and Departure Needs]
+    G --> H[Resolve Capacity Conflicts]
+    H --> I[Request Authoritative Charger Reservation]
+    I --> J{Reservation Confirmed?}
+
+    J -- No --> K[Recompute Schedule or Select Alternative]
+    K --> C
+    J -- Yes --> L[Persist Charging Assignment]
+    L --> M[Notify Charging Workflow]
+    M --> N[Monitor Charging Telemetry]
+    N --> O{Charging Outcome Verified?}
+
+    O -- Complete --> P[Update Battery Availability]
+    O -- Incomplete or Failed --> Q[Reassess and Escalate]
+    P --> R[Release Charging Reservation]
+    Q --> S[Replan or Enter Maintenance Workflow]

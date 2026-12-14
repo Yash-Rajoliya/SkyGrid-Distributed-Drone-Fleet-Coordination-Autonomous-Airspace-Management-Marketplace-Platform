@@ -1,0 +1,58 @@
+
+flowchart TB
+    DEMAND[Mission Demand and Forecasts]
+    FLEET_STATE[Authoritative Fleet and Drone State]
+    AIRSPACE[Airspace and Weather Constraints]
+    BATTERY[Battery and Charging State]
+    POLICY[Versioned Operating Policies]
+
+    subgraph OPT["Fleet Optimization Domain"]
+        API[Optimization API]
+        ELIGIBILITY[Eligibility Evaluator]
+        ASSIGN[Drone Assignment Optimizer]
+        BALANCE[Fleet Balancer]
+        ENERGY[Battery Optimizer]
+        CHARGE[Charging Optimizer]
+        REPOSITION[Repositioning Planner]
+        BATCH[Mission Batching Engine]
+        ORCHESTRATOR[Autonomous Fleet Orchestrator]
+    end
+
+    subgraph AUTH["Authoritative Platform Services"]
+        MISSION[Mission Orchestrator]
+        RESERVATION[Resource Reservation]
+        SAFETY[Deterministic Safety Engine]
+        COMMAND[Command Gateway]
+    end
+
+    DRONES[Physical Drones]
+    TELEMETRY[Telemetry and Outcome Reconciliation]
+
+    DEMAND --> API
+    FLEET_STATE --> API
+    AIRSPACE --> API
+    BATTERY --> API
+    POLICY --> API
+
+    API --> ELIGIBILITY
+    ELIGIBILITY --> ASSIGN
+    ELIGIBILITY --> BALANCE
+    ELIGIBILITY --> ENERGY
+    ENERGY --> CHARGE
+    BALANCE --> REPOSITION
+    ASSIGN --> BATCH
+    CHARGE --> ORCHESTRATOR
+    REPOSITION --> ORCHESTRATOR
+    BATCH --> ORCHESTRATOR
+
+    ORCHESTRATOR --> MISSION
+    MISSION --> RESERVATION
+    MISSION --> SAFETY
+    SAFETY --> COMMAND
+    COMMAND --> DRONES
+    DRONES --> TELEMETRY
+    TELEMETRY --> MISSION
+    TELEMETRY --> API
+
+    NOTE["Optimization generates candidate plans; authoritative services validate and authorize execution."]
+    ORCHESTRATOR --- NOTE

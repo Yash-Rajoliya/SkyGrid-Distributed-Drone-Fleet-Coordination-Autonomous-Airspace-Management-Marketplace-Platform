@@ -1,0 +1,27 @@
+
+flowchart TD
+    A[Mission Requires Drone Assignment] --> B[Resolve Mission Requirements]
+    B --> C[Load Authoritative Fleet and Drone State]
+    C --> D[Filter by Capabilities and Eligibility]
+    D --> E[Check Battery, Health and Availability]
+    E --> F[Check Mission and Resource Commitments]
+    F --> G{Eligible Candidates Found?}
+
+    G -- No --> H[Wait, Reject or Escalate]
+    G -- Yes --> I[Rank Feasible Candidates]
+    I --> J[Select Candidate]
+    J --> K[Request Authoritative Resource Reservation]
+    K --> L{Reservation Acquired?}
+
+    L -- No --> M[Refresh State and Recompute]
+    M --> D
+    L -- Yes --> N[Revalidate Resource and Mission Versions]
+    N --> O{Versions and Eligibility Valid?}
+    O -- No --> P[Release or Reconcile Reservation]
+    P --> M
+    O -- Yes --> Q[Persist Assignment]
+    Q --> R[Publish Assignment Event]
+    R --> S[Continue Mission Preparation]
+
+    NOTE["Cached availability and optimizer ranking are not authoritative reservation evidence."]
+    K --- NOTE

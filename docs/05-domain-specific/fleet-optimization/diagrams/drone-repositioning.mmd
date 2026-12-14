@@ -1,0 +1,23 @@
+
+flowchart TD
+    A[Coverage Gap or Demand Forecast] --> B[Identify Candidate Operating Areas]
+    B --> C[Discover Eligible Uncommitted Drones]
+    C --> D[Check Mission Ownership and Reservations]
+    D --> E[Evaluate Candidate Destinations]
+    E --> F[Request Route Planning]
+    F --> G[Evaluate Airspace, Weather and Conflicts]
+    G --> H[Evaluate Battery and Charging Feasibility]
+    H --> I{Candidate Repositioning Feasible?}
+
+    I -- No --> J[Reject Candidate or Find Alternative]
+    J --> E
+    I -- Yes --> K[Rank Repositioning Options]
+    K --> L[Validate Resource and Policy Versions]
+    L --> M{Validation Passed?}
+    M -- No --> C
+    M -- Yes --> N[Create Repositioning Mission]
+    N --> O[Authorize Through Normal Safety Pipeline]
+    O --> P[Execute Through Command Gateway]
+    P --> Q[Ingest Telemetry and Receipts]
+    Q --> R[Reconcile Arrival and Mission Outcome]
+    R --> S[Update Fleet Location and Coverage]
